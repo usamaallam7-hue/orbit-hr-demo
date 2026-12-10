@@ -15,6 +15,7 @@
 <div class="blobs" aria-hidden="true"><i></i><i></i><i></i></div>
 
 <header class="top">
+  <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="sideNav"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#525252" stroke-width="1.6" stroke-linecap="round"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
   <div class="logo"><span id="logoMark"></span><span>Orbit<br>Management System</span></div>
   <div class="top-right">
     <label class="search-top"><input id="globalSearch" placeholder="Search People and more" aria-label="Search people"><span id="sIc"></span></label>
@@ -23,11 +24,12 @@
   </div>
 </header>
 
-<aside class="side" aria-label="Main navigation">
+<aside class="side" id="sideNav" aria-label="Main navigation">
   <h6>General</h6>
   <nav class="nav" id="nav"></nav>
   <h6 class="soon-h">Coming soon</h6>
   <div class="soon" id="soon" aria-label="Pages not built yet"></div>
+  <div class="account"><img src="assets/people/sara.jpg" alt=""><div><b>Sara Ibrahim</b><span>HR Manager</span></div></div>
 </aside>
 
 <main class="main" id="app" tabindex="-1"></main>

@@ -34,10 +34,10 @@ button{cursor:pointer;border:0;background:none}
 .badge{position:absolute;top:-2px;right:-2px;width:16px;height:16px;border-radius:50%;background:#D92D20;color:#fff;font-size:8px;font-weight:700;display:grid;place-items:center}
 .me{width:48px;height:48px;border-radius:50%;background:#FDF3EE;display:grid;place-items:center;overflow:hidden}
 .me img{width:45px;height:45px;border-radius:50%;object-fit:cover}
-.side{position:fixed;top:100px;left:16px;width:240px;height:840px;max-height:calc(100vh - 116px);z-index:10;padding:20px 12px 64px;border-radius:20px;background:rgba(255,255,255,.75);backdrop-filter:blur(20px);display:flex;flex-direction:column;gap:12px}
-.side h6{font-size:14px;font-weight:600;line-height:20px;color:#737373}
+.side{position:fixed;top:100px;left:16px;width:240px;height:840px;max-height:calc(100vh - 116px);overflow-y:auto;z-index:10;padding:20px 12px 64px;border-radius:20px;background:rgba(255,255,255,.75);backdrop-filter:blur(20px);display:flex;flex-direction:column;gap:12px}
+.side h6{font-size:14px;font-weight:600;line-height:20px;color:#616161}
 .nav{display:flex;flex-direction:column;gap:14px}
-.nav button{display:flex;align-items:center;gap:10px;width:216px;height:49px;padding:12px 20px;border-radius:52px;font-size:18px;line-height:25px;font-weight:400;color:#A3A3A3;text-align:left;border-left:2px solid transparent;white-space:nowrap}
+.nav button{display:flex;align-items:center;gap:10px;width:216px;height:49px;padding:12px 20px;border-radius:52px;font-size:18px;line-height:25px;font-weight:400;color:#525252;text-align:left;border-left:2px solid transparent;white-space:nowrap}
 .nav button svg{flex:none}
 .nav button:hover{background:rgba(240,240,240,.75)}
 .nav button.on{background:#FDF3EE;color:#973810;font-weight:500;border-left-color:#D95414}
@@ -224,12 +224,13 @@ textarea.ta{width:100%;min-height:104px;border-radius:20px;border:1px solid var(
 .fade{animation:fade .3s ease}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-@media (max-width:1100px){.side{display:none}.main{margin-left:16px}.kpis{grid-template-columns:repeat(2,1fr)}.two,.cols{grid-template-columns:1fr}.search-top{display:none}.fsec{grid-template-columns:1fr}.facts{grid-template-columns:repeat(2,1fr);gap:12px}}
+@media (max-width:1100px){.side{top:0;left:0;height:100vh;max-height:none;width:300px;border-radius:0 24px 24px 0;background:#fff;z-index:45;transform:translateX(-105%);transition:transform .25s ease;visibility:hidden}.side.open{transform:none;visibility:visible}.menu-btn{display:grid}.main{margin-left:16px}.kpis{grid-template-columns:repeat(2,1fr)}.two,.cols{grid-template-columns:1fr}.search-top{display:none}.fsec{grid-template-columns:1fr}.facts{grid-template-columns:repeat(2,1fr);gap:12px}}
 @media (max-width:640px){.fgrid{grid-template-columns:1fr}.kpis{grid-template-columns:1fr}.table th:nth-child(3),.table td:nth-child(3),.table th:nth-child(5),.table td:nth-child(5){display:none}.drawer{width:auto;left:16px}}
 
 .side h6.soon-h{margin-top:12px}
-.soon{display:flex;flex-direction:column;gap:14px;opacity:.6}
-.soon-item{display:flex;align-items:center;gap:10px;width:216px;height:49px;padding:12px 20px;font-size:18px;line-height:25px;color:#A3A3A3;cursor:default;white-space:nowrap}
+.soon{display:flex;flex-direction:column;gap:14px}
+.soon-item{display:flex;align-items:center;gap:10px;width:216px;height:49px;padding:12px 20px;font-size:18px;line-height:25px;color:#6B6B6B;cursor:default;white-space:nowrap}
+.soon-item svg{color:#A3A3A3}
 .soon-item svg{flex:none}
 
 /* phone 390 — matches Figma R2/R3/R5 */
@@ -260,3 +261,13 @@ html,body{overflow-x:clip}
   .ladder{grid-template-columns:repeat(3,1fr)}
   .crumb{font-size:13px}
 }
+
+.menu-btn{display:none;place-items:center;width:44px;height:44px;border-radius:50%;background:rgba(240,240,240,.75);flex:none}
+.top>.menu-btn+.logo{margin-left:8px;margin-right:auto}
+.account{margin-top:auto;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:#F7F7F7}
+.account img{width:40px;height:40px;border-radius:50%;object-fit:cover}
+.account b{display:block;font-size:14px;font-weight:600;line-height:20px;color:#151515}
+.account span{display:block;font-size:12px;line-height:16px;color:#616161}
+.side{padding-bottom:16px!important}
+
+@media (max-width:1100px){.menu-btn{display:grid}}

@@ -164,7 +164,7 @@ function openReview(id, mode='review'){
 }
 let lastFocus = null;
 function showLayer(sel){ lastFocus = lastFocus || document.activeElement; $('#scrim').classList.add('show'); $(sel).classList.add('show'); }
-function closeLayers(){ $('#scrim').classList.remove('show'); $('#drawer').classList.remove('show'); $('#dialog').classList.remove('show'); lastFocus?.focus?.(); lastFocus = null; }
+function closeLayers(){ $('#scrim').classList.remove('show'); document.querySelector('.side').classList.remove('open'); $('#menuBtn')?.setAttribute('aria-expanded','false'); $('#drawer').classList.remove('show'); $('#dialog').classList.remove('show'); lastFocus?.focus?.(); lastFocus = null; }
 
 function decide(id, approved, reason){
   const i = state.requests.findIndex(x => x.id === id); const r = state.requests[i]; const e = byId(r.emp);
@@ -331,6 +331,8 @@ function render(){
   document.title = (v==='dashboard'?'Dashboard':v==='profile'?byId(state.view.id).name:(state.view.id?'Edit employee':'Add employee')) + ' — Orbit HR';
 }
 document.addEventListener('click', ev => {
+  if (ev.target.closest('#menuBtn')){ const sd=document.querySelector('.side'); sd.classList.add('open'); $('#scrim').classList.add('show'); $('#menuBtn').setAttribute('aria-expanded','true'); return; }
+  if (ev.target.closest('.side [data-nav]')) closeLayers();
   const b = ev.target.closest('[data-act],[data-nav]'); if (!b) return;
   if (b.dataset.nav){ if (b.dataset.nav==='dashboard') go({name:'dashboard'}); else if (b.dataset.nav==='people') go({name:'profile',id:'EMP-0142',tab:'Vacations'}); return; }
   const {act,id} = b.dataset;
