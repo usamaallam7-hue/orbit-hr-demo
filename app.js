@@ -117,7 +117,7 @@ function viewDashboard(){
           </button>`; }).join('') : `<p class="muted" style="padding:24px 8px">All caught up — no requests waiting.</p>`}</div></div>
 
       <div class="dcard"><div class="dhead"><h2>Employees by department</h2><span class="meta">${state.total} people · 7 departments</span></div>
-        <div class="bars">${DEPTS.map(([d,v],i) => `<div class="bar"><span>${d}</span><div class="fill ${i?'':'first'}" style="width:${Math.round(v/max*380)}px">${v}</div></div>`).join('')}</div></div>
+        <div class="bars">${DEPTS.map(([d,v],i) => `<div class="bar"><span class="bl">${d}</span><span class="bv">${v}</span><div class="btrack"><div class="fill ${i?'':'first'}" style="width:${(v/max*100).toFixed(1)}%">${v}</div></div></div>`).join('')}</div></div>
     </section>
     <section class="dcard table-card" aria-label="Employee directory">
       <div class="toolbar">
