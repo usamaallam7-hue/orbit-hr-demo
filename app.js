@@ -6,7 +6,7 @@ const TODAY = 'Thu, 10 Dec';
 const av = (n, c='') => PHOTO[n] ? `<img class="av ${c}" src="assets/people/${PHOTO[n]}.jpg" alt="">` : `<span class="av ${c}">${ini(n)}</span>`;
 
 /* ---------- data ---------- */
-const DEPTS = [['Engineering',72],['Operations',40],['Sales',28],['Marketing',20]];
+const DEPTS = [['Engineering',72],['Operations',40],['Sales',28],['Marketing',20],['Other departments',26]];
 const LEVELS = ['L1 · Junior','L2 · Engineer','L3 · Engineer II','L4 · Senior','L5 · Staff','L6 · Principal'];
 const MANAGERS = ['Karim Mansour','Hana Fawzy','Omar Farouk','Laila Mahmoud','Sara Ibrahim'];
 const ALL_DEPTS = ['Engineering','Operations','Sales','Marketing','Product & Design','Customer Support','HR & Finance'];
@@ -14,7 +14,7 @@ const ALL_DEPTS = ['Engineering','Operations','Sales','Marketing','Product & Des
 const emp = (o) => ({ phone:'+20 100 000 0000', city:'Cairo', type:'Full-time', tags:[], vac:{used:0,booked:0,upcoming:[],past:[]}, career:[], ...o });
 const state = {
   employees: [
-    emp({id:'EMP-0142',name:'Nour Hassan',email:'nour.hassan@orbitsystems.com',title:'Senior Frontend Engineer',dept:'Engineering',status:'Active',start:'14 Mar 2021',level:'L4 · Senior',manager:'Karim Mansour',phone:'+20 100 482 7713',nid:'29604150101234',dob:'15 Apr 1996',tags:['Close to promotion'],
+    emp({id:'EMP-0142',name:'Nour Hassan',email:'nour.hassan@orbitsystems.com',title:'Senior Frontend Engineer',dept:'Engineering',status:'Active',start:'14 Mar 2021',level:'L4 · Senior',manager:'Karim Mansour',phone:'+20 100 482 7713',dob:'15 Apr 1996',tags:['Close to promotion'],
       vac:{used:11,booked:1,upcoming:[{d:'17',m:'Dec',t:'Annual leave · 1 day',s:'Approved by Sara on 5 Dec',st:'Approved'}],
         past:[{d:'8',m:'Oct',t:'Annual leave · 1 day',s:'2026',st:'Approved'},{d:'28–30',m:'Sep',t:'Annual leave · 3 days',s:'Reason: “Overlaps with the Q3 release freeze”',st:'Rejected'},{d:'10–14',m:'Aug',t:'Annual leave · 5 days',s:'2026',st:'Approved'},{d:'25–26',m:'Jun',t:'Annual leave · 2 days',s:'2026',st:'Approved'}]},
       career:[{t:'Senior Frontend Engineer (L4)',d:'Jan 2024 · Current',k:'Promoted',n:'“Led the move to the shared design system”',st:'now'},{t:'Frontend Engineer II (L3)',d:'Jul 2022',k:'Promoted',st:'done'},{t:'Frontend Engineer (L2)',d:'14 Mar 2021',k:'Joined',n:'Joined Engineering in Cairo',st:'done'}]}),
@@ -52,20 +52,22 @@ const I = {
   edit:'<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12.5 3.5l2 2L6 14H4v-2z"/></svg>',
   check:'<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7.5 6 10l5-6"/></svg>',
   up:'<svg width="18" height="18" fill="none" stroke="#067647" stroke-width="1.8" stroke-linecap="round"><path d="M9 4v10M5 8l4-4 4 4"/></svg>',
-  down:'<svg width="18" height="18" fill="none" stroke="#B42318" stroke-width="1.8" stroke-linecap="round"><path d="M9 14V4M5 10l4 4 4-4"/></svg>',
+  down:'<svg width="18" height="18" fill="none" stroke="#737373" stroke-width="1.8" stroke-linecap="round"><path d="M9 14V4M5 10l4 4 4-4"/></svg>',
   clock:'<svg width="18" height="18" fill="none" stroke="#B54708" stroke-width="1.6"><circle cx="9" cy="9" r="7"/><path d="M9 5v4l2.5 1.5"/></svg>',
   warn:'<svg width="22" height="22" fill="none" stroke="#B42318" stroke-width="1.6"><path d="M11 3 2 19h18L11 3zM11 9v4M11 16v.5"/></svg>',
 };
 const statusChip = s => `<span class="chip ${({'Active':'active','On vacation':'vacation','On leave':'leave','Pending':'pending','Approved':'approved','Rejected':'rejected'})[s]}">${s}</span>`;
 
 /* ---------- navigation ---------- */
-const NAV = [['dashboard','Dashboard',FI.nav.dashboard],['dept','Departments',FI.nav.dept],['mgr','Managers',FI.nav.mgr],['people','Teams & People',FI.nav.people],['time','Time & Holidays',FI.nav.time],['rep','Reports',FI.nav.rep],['set','Settings',FI.nav.set]];
+const NAV = [['dashboard','Dashboard',FI.nav.dashboard],['people','Teams & People',FI.nav.people],['time','Time & Holidays',FI.nav.time]];
+const SOON = [['dept','Departments',FI.nav.dept],['mgr','Managers',FI.nav.mgr],['rep','Reports',FI.nav.rep],['set','Settings',FI.nav.set]];
 function renderNav(){
   const cur = state.view.name === 'dashboard' ? 'dashboard' : 'people';
   $('#nav').innerHTML = NAV.map(([k,l,ic]) => {
     const live = k === 'dashboard' || k === 'people';
     return `<button class="${k===cur?'on':''} ${live?'':'oos'}" data-nav="${k}" ${live?'':'aria-disabled="true"'} ${k===cur?'aria-current="page"':''}>${ic}<span>${l}</span></button>`;
   }).join('');
+  $('#soon').innerHTML = SOON.map(([k,l,ic]) => `<span class="soon-item" aria-disabled="true">${ic}<span>${l}</span></span>`).join('');
 }
 function go(view){ state.view = view; render(); window.scrollTo({top:0,behavior:'smooth'}); $('#app').focus({preventScroll:true}); }
 
@@ -98,14 +100,14 @@ function viewDashboard(){
       </div>
     </div>
     <section class="kpis" aria-label="Summary">
-      ${kpi('hero','Total employees',state.total,'+19 this month')}
+      ${kpi('hero','Total employees',state.total,`${state.total-186+12>=0?'+':''}${state.total-186+12} vs last month`)}
       ${kpi('blue','On vacation today',onVac,'4% of the company')}
       ${kpi('green','New this month',19 + (state.total - 186),'Joined in December')}
-      ${kpi('red','Open positions',28,'Sales 12 · Engineering 5 · +2 more')}
+      ${kpi('red','Open positions',28,'Sales 12 · Engineering 5 · Other 11')}
     </section>
     <section class="two">
-      <div class="dcard"><div class="dhead"><h2>Employees by department</h2><span class="meta">${state.total} people · top 4</span></div>
-        <div class="bars">${DEPTS.map(([d,v],i) => `<div class="bar"><span>${d}</span><div class="fill ${i?'':'first'}" style="width:${Math.round(v/max*414)}px">${v}</div></div>`).join('')}</div></div>
+      <div class="dcard"><div class="dhead"><h2>Employees by department</h2><span class="meta">${state.total} people · 7 departments</span></div>
+        <div class="bars">${DEPTS.map(([d,v],i) => `<div class="bar"><span>${d}</span><div class="fill ${i?'':'first'}" style="width:${Math.round(v/max*380)}px">${v}</div></div>`).join('')}</div></div>
       <div class="dcard"><div class="dhead"><h2>Pending requests <span class="brand">(${state.pendingTotal})</span></h2><button class="see" data-act="review" data-id="${state.requests[0]?.id||''}">See all Requests</button></div>
         <div class="reqs">${state.requests.length ? state.requests.map(r => { const e = byId(r.emp); return `
           <button class="req" data-act="review" data-id="${r.id}" aria-label="Review ${esc(e.name)}'s request">
@@ -233,7 +235,7 @@ function viewProfile(){
 
 /* ---------- form ---------- */
 const FIELDS = [
-  ['Personal info','As written on the national ID.',[['first','First name',1,'text','e.g. Youssef'],['last','Last name',1,'text','e.g. Tarek'],['nid','National ID',1,'text','14 digits'],['dob','Date of birth',0,'ro','Filled from National ID']]],
+  ['Personal info','Legal name, as on official documents.',[['first','First name',1,'text','e.g. Youssef'],['last','Last name',1,'text','e.g. Tarek'],['dob','Date of birth',0,'date','']]],
   ['Job info','Where they sit and who they report to.',[['title','Job title',1,'text','e.g. Data Analyst'],['level','Level',1,'select',LEVELS],['dept','Department',1,'select',ALL_DEPTS],['manager','Manager',1,'select',MANAGERS],['start','Start date',1,'date',''],['type','Employment type',0,'select',['Full-time','Part-time','Contract']]]],
   ['Contact','Used for HR notices and emergencies.',[['email','Work email',1,'email','name@orbitsystems.com'],['phone','Phone',1,'tel','+20 1XX XXX XXXX'],['city','City',0,'text','e.g. Cairo']]],
 ];
@@ -249,7 +251,7 @@ function viewForm(){
     else if (type === 'ro') input = `<input id="f_${k}" name="${k}" readonly value="${esc(value)}" placeholder="${opt}">`;
     else if (type === 'date') input = `<input id="f_${k}" name="${k}" type="date" value="${toISO(value)}" ${req?'required':''}>`;
     else input = `<input id="f_${k}" name="${k}" type="${type}" value="${esc(value)}" placeholder="${opt}" ${req?'required':''} ${k==='nid'?'inputmode="numeric" maxlength="14"':''} ${k==='email'?'autocomplete="email"':''}>`;
-    const help = errs[k] || (k==='dob'?'Auto-filled from the ID':k==='manager'?'Gives recommendations on vacation requests':'');
+    const help = errs[k] || (k==='dob'?'Optional':k==='manager'?'Gives recommendations on vacation requests':'');
     return `<div class="field ${errs[k]?'err':''}"><label for="f_${k}">${l}${req?' <span class="rq">*</span>':''}</label>${input}${help?`<span class="help" id="h_${k}">${errs[k]?'⚠ ':''}${esc(help)}</span>`:''}</div>`;
   };
   const changedJob = e && (val.title !== e.title || val.level !== e.level);
@@ -269,12 +271,11 @@ function viewForm(){
 function readForm(){
   const f = $('#empForm'); const v = state.view.values;
   for (const el of f.elements){ if(!el.name) continue; if(el.type==='radio'){ if(el.checked) v[el.name]=el.value; continue; } v[el.name] = el.type==='date' ? fromISO(el.value) : el.value.trim(); }
-  if (/^\d{14}$/.test(v.nid||'')){ const c = v.nid[0]==='3'?2000:1900; const y=c+ +v.nid.slice(1,3), m=+v.nid.slice(3,5), d=+v.nid.slice(5,7); if(m>=1&&m<=12&&d>=1&&d<=31) v.dob = new Date(y,m-1,d).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
+  if (false){ const c = v.nid[0]==='3'?2000:1900; const y=c+ +v.nid.slice(1,3), m=+v.nid.slice(3,5), d=+v.nid.slice(5,7); if(m>=1&&m<=12&&d>=1&&d<=31) v.dob = new Date(y,m-1,d).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
 }
 function validate(v){
   const e = {};
   for (const [k,l,req] of FIELDS.flatMap(s=>s[2])) if (req && !v[k]) e[k] = `${FIELDS.flatMap(s=>s[2]).find(f=>f[0]===k)[3]==='select'?'Select':'Enter'} ${l.toLowerCase()}`;
-  if (v.nid && !/^\d{14}$/.test(v.nid)) e.nid = `National ID must be 14 digits — this one has ${v.nid.replace(/\D/g,'').length}`;
   if (v.email && !/^[^@\s]+@orbitsystems\.com$/i.test(v.email)) e.email = 'Enter a full work email, like name@orbitsystems.com';
   if (v.phone && v.phone.replace(/\D/g,'').length < 11) e.phone = 'Enter a full phone number, like +20 111 305 2289';
   if (v.manager && !e.manager && !v.level) e.level = 'Select level';
@@ -285,14 +286,14 @@ function submitForm(){
   if (Object.keys(errs).length){ state.view.errors = errs; render(); const k = Object.keys(errs)[0]; $(`#f_${k}`)?.focus(); return; }
   if (state.view.id){
     const e = byId(state.view.id); const promo = (v.title!==e.title||v.level!==e.level) && v.promo !== 'no';
-    Object.assign(e,{name:`${v.first} ${v.last}`,email:v.email,phone:v.phone,city:v.city,dept:v.dept,manager:v.manager,start:v.start,type:v.type,nid:v.nid,dob:v.dob,updated:'Last updated by Sara · just now'});
+    Object.assign(e,{name:`${v.first} ${v.last}`,email:v.email,phone:v.phone,city:v.city,dept:v.dept,manager:v.manager,start:v.start,type:v.type,dob:v.dob,updated:'Last updated by Sara · just now'});
     if (promo){ e.career.unshift({t:`${v.title} (${v.level.split(' · ')[0]})`,d:'Effective 1 Jul 2027 · Scheduled',k:'Promotion · scheduled',n:'Recorded by Sara · just now — from Edit (“Is this a promotion?”)',st:'sched'}); e.tags = [`Promotion to ${v.level.split(' · ')[0]} · 1 Jul 2027`]; }
     else { e.title = v.title; e.level = v.level; }
     go({name:'profile',id:e.id,tab:promo?'Career path':'Vacations'});
     toast(promo?'Changes saved · promotion recorded':'Changes saved', promo?`${e.name.split(' ')[0]} becomes ${v.title} on 1 Jul 2027.`:'The profile is up to date.');
   } else {
     const id = `EMP-0${143 + state.total - 186}`;
-    const e = emp({id,name:`${v.first} ${v.last}`,email:v.email,title:v.title,dept:v.dept,status:'Active',start:v.start,level:v.level,manager:v.manager,phone:v.phone,city:v.city||'Cairo',type:v.type,nid:v.nid,dob:v.dob,tags:[`Starts ${v.start}`],startsLater:true,updated:'Added by Sara · just now'});
+    const e = emp({id,name:`${v.first} ${v.last}`,email:v.email,title:v.title,dept:v.dept,status:'Active',start:v.start,level:v.level,manager:v.manager,phone:v.phone,city:v.city||'Cairo',type:v.type,dob:v.dob,tags:[`Starts ${v.start}`],startsLater:true,updated:'Added by Sara · just now'});
     state.employees.unshift(e); state.total++;
     go({name:'profile',id,tab:'Vacations'});
     toast(`${e.name} was added`, `${e.dept} · starts ${e.start}. ${e.manager} is the manager.`, 'Add another', () => openAdd());
@@ -300,7 +301,7 @@ function submitForm(){
 }
 function openAdd(){ go({name:'form',values:{type:'Full-time'},dirty:false}); }
 function openEdit(id){ const e = byId(id); const [first,...rest] = e.name.split(' ');
-  go({name:'form',id,dirty:false,values:{first,last:rest.join(' '),nid:e.nid||'',dob:e.dob||'',title:e.title,level:e.level,dept:e.dept,manager:e.manager,start:e.start,type:e.type,email:e.email,phone:e.phone,city:e.city}}); }
+  go({name:'form',id,dirty:false,values:{first,last:rest.join(' '),dob:e.dob||'',title:e.title,level:e.level,dept:e.dept,manager:e.manager,start:e.start,type:e.type,email:e.email,phone:e.phone,city:e.city}}); }
 function cancelForm(){
   if (!state.view.dirty){ return state.view.id ? go({name:'profile',id:state.view.id}) : go({name:'dashboard'}); }
   const n = Object.values(state.view.values).filter(Boolean).length;
