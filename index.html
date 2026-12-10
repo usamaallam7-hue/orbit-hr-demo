@@ -8,21 +8,18 @@
 <meta name="description" content="Interactive demo of the Orbit HR Employees Dashboard — Luftborn UI/UX task by Usama Allam.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Urbanist:wght@600&family=Syne:wght@600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <div class="blobs" aria-hidden="true"><i></i><i></i><i></i></div>
 
 <header class="top">
-  <div class="logo">
-    <svg class="logo-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle cx="20" cy="9" r="5" fill="#D95414"/><circle cx="9" cy="29" r="5" fill="#D95414"/><circle cx="31" cy="29" r="5" fill="#E8743F"/><path d="M20 14v8M20 22l-8 5M20 22l8 5" stroke="#D95414" stroke-width="3" stroke-linecap="round"/></svg>
-    <span>Orbit<br>Management System</span>
-  </div>
+  <div class="logo"><span id="logoMark"></span><span>Orbit<br>Mangment System</span></div>
   <div class="top-right">
-    <label class="search-top"><input id="globalSearch" placeholder="Search people and more" aria-label="Search people"><svg width="20" height="20" fill="none" stroke="#737373" stroke-width="1.6"><circle cx="9" cy="9" r="7"/><path d="M14.5 14.5 18 18"/></svg></label>
-    <button class="icon-btn" aria-label="Notifications, 10 unread"><svg width="22" height="22" fill="none" stroke="#525252" stroke-width="1.6"><path d="M11 3a5 5 0 0 0-5 5v3l-2 3h14l-2-3V8a5 5 0 0 0-5-5ZM9 17a2 2 0 0 0 4 0"/></svg><span class="badge">10</span></button>
-    <div class="me" aria-label="Sara Ibrahim, HR Manager">SI</div>
+    <label class="search-top"><input id="globalSearch" placeholder="Search People and more" aria-label="Search people"><span id="sIc"></span></label>
+    <button class="icon-btn" aria-label="Notifications, 10 unread"><span id="bIc"></span><span class="badge">10</span></button>
+    <span class="me"><img src="assets/people/sara.jpg" alt="Sara Ibrahim, HR Manager"></span>
   </div>
 </header>
 
@@ -38,6 +35,8 @@
 <div class="dialog" id="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlgTitle"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="icons.js"></script>
 <script src="app.js"></script>
+<script>logoMark.outerHTML=FI.logo;sIc.outerHTML=FI.search;bIc.outerHTML=FI.bell;</script>
 </body>
 </html>

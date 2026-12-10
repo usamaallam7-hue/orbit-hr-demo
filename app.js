@@ -3,6 +3,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ini = n => n.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
 const TODAY = 'Thu, 10 Dec';
+const av = (n, c='') => PHOTO[n] ? `<img class="av ${c}" src="assets/people/${PHOTO[n]}.jpg" alt="">` : `<span class="av ${c}">${ini(n)}</span>`;
 
 /* ---------- data ---------- */
 const DEPTS = [['Engineering',72],['Operations',40],['Sales',28],['Marketing',20]];
@@ -58,7 +59,7 @@ const I = {
 const statusChip = s => `<span class="chip ${({'Active':'active','On vacation':'vacation','On leave':'leave','Pending':'pending','Approved':'approved','Rejected':'rejected'})[s]}">${s}</span>`;
 
 /* ---------- navigation ---------- */
-const NAV = [['dashboard','Dashboard',I.grid],['dept','Departments',I.dept],['mgr','Managers',I.mgr],['people','Teams & People',I.people],['time','Time & Holidays',I.time],['rep','Reports',I.rep],['set','Settings',I.set]];
+const NAV = [['dashboard','Dashboard',FI.nav.dashboard],['dept','Departments',FI.nav.dept],['mgr','Managers',FI.nav.mgr],['people','Teams & People',FI.nav.people],['time','Time & Holidays',FI.nav.time],['rep','Reports',FI.nav.rep],['set','Settings',FI.nav.set]];
 function renderNav(){
   const cur = state.view.name === 'dashboard' ? 'dashboard' : 'people';
   $('#nav').innerHTML = NAV.map(([k,l,ic]) => {
@@ -86,44 +87,45 @@ function viewDashboard(){
   const max = DEPTS[0][1];
   const list = filtered();
   const filtersOn = state.q || state.fDept !== 'All' || state.fStatus !== 'All';
+  const kpi = (cls, t, n, s) => `<div class="kpi ${cls}"><span class="kt">${t}</span><div class="kb"><span class="n">${n}</span><span class="ks">${s}</span></div></div>`;
   return `
-  <div class="stack fade">
-    <div class="row between">
-      <div><h1 class="h1">Good morning <em>Sara</em> !</h1><p class="sub">${state.pendingTotal} vacation requests need your review · ${TODAY}</p></div>
-      <div class="row">
-        <span class="btn secondary md" style="cursor:default">${TODAY} 2026</span>
-        <button class="btn primary" data-act="add">${I.plus} Add employee</button>
+  <div class="dash fade">
+    <div class="head">
+      <div class="hello"><h1>Good morning <em>Sara</em> !</h1><p>${state.pendingTotal} vacation requests need your review · ${TODAY}</p></div>
+      <div class="head-actions">
+        <span class="date-btn">${FI.cal}<span>10 Dec 2026</span>${FI.circDown}</span>
+        <button class="btn primary add" data-act="add">Add employee</button>
       </div>
     </div>
     <section class="kpis" aria-label="Summary">
-      <div class="card kpi hero"><span class="h4" style="font-size:14px">Total employees</span><div class="col"><span class="n">${state.total}</span><span class="small muted">+19 this month</span></div></div>
-      <div class="card kpi acc-blue"><span class="h4" style="font-size:14px">On vacation today</span><div class="col"><span class="n">${onVac}</span><span class="small muted">4% of the company</span></div></div>
-      <div class="card kpi acc-green"><span class="h4" style="font-size:14px">New this month</span><div class="col"><span class="n">${19 + (state.total - 186)}</span><span class="small muted">Joined in December</span></div></div>
-      <div class="card kpi acc-red"><span class="h4" style="font-size:14px">Open positions</span><div class="col"><span class="n">28</span><span class="small muted">Sales 12 · Engineering 5 · +2 more</span></div></div>
+      ${kpi('hero','Total employees',state.total,'+19 this month')}
+      ${kpi('blue','On vacation today',onVac,'4% of the company')}
+      ${kpi('green','New this month',19 + (state.total - 186),'Joined in December')}
+      ${kpi('red','Open positions',28,'Sales 12 · Engineering 5 · +2 more')}
     </section>
     <section class="two">
-      <div class="card acc-brand"><div class="row between"><h2 class="h4">Employees by department</h2><span class="small muted">${state.total} people · top 4</span></div>
-        <div class="bars">${DEPTS.map(([d,v]) => `<div class="bar"><span>${d}</span><div class="fill" style="width:${Math.max(18, v/max*100)}%">${v}</div></div>`).join('')}</div></div>
-      <div class="card acc-brand"><div class="row between"><h2 class="h4">Pending requests <span class="brand">(${state.pendingTotal})</span></h2><button class="small brand" data-act="review" data-id="${state.requests[0]?.id||''}">See all requests</button></div>
-        <div class="col" style="gap:2px">${state.requests.length ? state.requests.map(r => { const e = byId(r.emp); return `
+      <div class="dcard"><div class="dhead"><h2>Employees by department</h2><span class="meta">${state.total} people · top 4</span></div>
+        <div class="bars">${DEPTS.map(([d,v],i) => `<div class="bar"><span>${d}</span><div class="fill ${i?'':'first'}" style="width:${Math.round(v/max*414)}px">${v}</div></div>`).join('')}</div></div>
+      <div class="dcard"><div class="dhead"><h2>Pending requests <span class="brand">(${state.pendingTotal})</span></h2><button class="see" data-act="review" data-id="${state.requests[0]?.id||''}">See all Requests</button></div>
+        <div class="reqs">${state.requests.length ? state.requests.map(r => { const e = byId(r.emp); return `
           <button class="req" data-act="review" data-id="${r.id}" aria-label="Review ${esc(e.name)}'s request">
-            <span class="av">${ini(e.name)}</span>
-            <span class="grow col" style="gap:2px"><span><b>${esc(e.name)}</b> · ${e.dept}</span><span class="small muted">${r.type} · ${r.dates} · ${r.days} day${r.days>1?'s':''}</span><span class="row" style="gap:4px">${recLine(r)}</span></span>
-            <span class="tag">${r.when}</span>${I.arrow}
+            ${av(e.name)}
+            <span class="who"><b>${esc(e.name)}  ·  ${e.dept}</b><span>${r.type} · ${r.dates} · ${r.days} day${r.days>1?'s':''}</span></span>
+            <span class="tag">${r.when}</span><span class="go">${FI.circRight}</span>
           </button>`; }).join('') : `<p class="muted" style="padding:24px 8px">All caught up — no requests waiting.</p>`}</div></div>
     </section>
-    <section class="card acc-brand" aria-label="Employee directory">
+    <section class="dcard table-card" aria-label="Employee directory">
       <div class="toolbar">
-        <h2 class="h4 grow">Employees <span class="brand">(${filtersOn ? `${list.length} of ${state.total}` : state.total})</span></h2>
-        <label class="pill-in"><svg width="18" height="18" fill="none" stroke="#737373" stroke-width="1.6"><circle cx="8" cy="8" r="6"/><path d="M13 13l3 3"/></svg><input id="q" value="${esc(state.q)}" placeholder="Search by name, job title or ID" aria-label="Search employees"></label>
-        <select class="select" id="fDept" aria-label="Department filter"><option value="All">Department: All</option>${ALL_DEPTS.map(d=>`<option ${state.fDept===d?'selected':''} value="${d}">${d}</option>`).join('')}</select>
-        <select class="select" id="fStatus" aria-label="Status filter"><option value="All">Status: All</option>${['Active','On vacation','On leave'].map(s=>`<option ${state.fStatus===s?'selected':''}>${s}</option>`).join('')}</select>
+        <h2 class="grow">Employees <span class="brand">(${filtersOn ? `${list.length} of ${state.total}` : state.total})</span></h2>
+        <label class="pill-in"><input id="q" value="${esc(state.q)}" placeholder="Search by name, job title or ID" aria-label="Search employees">${FI.search18}</label>
+        <label class="filter">${'<select id="fDept" aria-label="Department filter"><option value="All">Department: All</option>'+ALL_DEPTS.map(d=>`<option ${state.fDept===d?'selected':''} value="${d}">${d}</option>`).join('')+'</select>'}${FI.down18}</label>
+        <label class="filter">${'<select id="fStatus" aria-label="Status filter"><option value="All">Status: All</option>'+['Active','On vacation','On leave'].map(s=>`<option ${state.fStatus===s?'selected':''}>${s}</option>`).join('')+'</select>'}${FI.down18}</label>
       </div>
       ${list.length ? `
-      <table class="table"><thead><tr><th>Employee</th><th>Job title</th><th>Department</th><th>Status</th><th>Start date</th></tr></thead><tbody>
-        ${list.map(e => `<tr data-act="profile" data-id="${e.id}" tabindex="0"><td><div class="row"><span class="av">${ini(e.name)}</span><div class="col" style="gap:0"><b>${esc(e.name)}</b><span class="small muted">${esc(e.email)}</span></div>${e.tags[0]?`<span class="tag n">${e.tags[0]}</span>`:''}</div></td><td>${esc(e.title)}</td><td class="muted">${e.dept}</td><td>${statusChip(e.status)}</td><td class="muted">${e.start}</td></tr>`).join('')}
+      <table class="table"><thead><tr><th>Employee</th><th>Job title</th><th>Department</th><th>Status</th><th>Start date</th><th></th></tr></thead><tbody>
+        ${list.map(e => `<tr data-act="profile" data-id="${e.id}" tabindex="0"><td><div class="emp">${av(e.name)}<div class="nm"><b>${esc(e.name)}</b><span>${esc(e.email)}</span></div></div></td><td>${esc(e.title)}</td><td class="m">${e.dept}</td><td>${statusChip(e.status)}</td><td class="m">${e.start}</td><td class="mo">${FI.more}</td></tr>`).join('')}
       </tbody></table>
-      <div class="row between"><span class="small muted">Showing 1–${list.length} of ${filtersOn ? list.length : state.total} employees</span>${filtersOn?'':`<div class="pager"><button class="on">1</button><button>2</button><button>3</button><button>…</button><button>24</button></div>`}</div>`
+      <div class="foot"><span>Showing 1–${list.length} of ${filtersOn ? list.length : state.total} employees</span>${filtersOn?'':`<div class="pager"><button aria-label="Previous page">${FI.prev}</button><button class="on">1</button><button>2</button><button>3</button><button>…</button><button>24</button><button aria-label="Next page">${FI.next}</button></div>`}</div>`
       : `<div class="empty"><img src="assets/empty-search.png" alt=""><h3 class="h3">No employees match${state.q?` “${esc(state.q)}”`:' these filters'}</h3><p class="muted">Check the spelling, or clear the filters to see everyone.</p><div class="row" style="margin-top:8px"><button class="btn secondary" data-act="clear">Clear filters</button><button class="btn tertiary" data-act="add">${I.plus} Add employee</button></div></div>`}
     </section>
   </div>`;
@@ -140,7 +142,7 @@ function openReview(id, mode='review'){
   $('#drawer').innerHTML = `
     <header><h2 class="h3" id="drawerTitle">${mode==='reject'?'Reject':'Review'} vacation request</h2><button class="icon-btn" data-act="closeDrawer" aria-label="Close">${I.close}</button></header>
     <div class="body">
-      <div class="row"><span class="av">${ini(e.name)}</span><div class="grow col" style="gap:0"><b style="font-size:16px">${esc(e.name)}</b><span class="muted">${esc(e.title)} · ${e.dept}</span></div>${statusChip('Pending')}</div>
+      <div class="row">${av(e.name)}<div class="grow col" style="gap:0"><b style="font-size:16px">${esc(e.name)}</b><span class="muted">${esc(e.title)} · ${e.dept}</span></div>${statusChip('Pending')}</div>
       <dl class="box"><div class="kv"><dt>Dates</dt><dd>${r.dates} 2026 · ${r.days} working day${r.days>1?'s':''}</dd></div><div class="kv"><dt>Type</dt><dd>${r.type} leave</dd></div><div class="kv"><dt>Reason</dt><dd>“${esc(r.reason)}”</dd></div><div class="kv"><dt>Requested</dt><dd>${r.requested} 2026 by ${e.name.split(' ')[0]}</dd></div>${r.covering?`<div class="kv"><dt>Covering</dt><dd>${r.covering} <span class="tag n">Enhancement</span></dd></div>`:''}</dl>
       ${rec}
       ${mode==='reject' ? `
@@ -183,7 +185,7 @@ function viewProfile(){
   const head = `
     <nav class="crumb" aria-label="Breadcrumb"><button data-act="home">Teams &amp; People</button>${I.arrow}<b>${esc(e.name)}</b></nav>
     <section class="card acc-brand" style="padding:24px">
-      <div class="row" style="gap:20px"><span class="av lg">${ini(e.name)}</span>
+      <div class="row" style="gap:20px">${av(e.name,'lg')}
         <div class="grow col"><div class="row" style="gap:10px;flex-wrap:wrap"><h1 class="h1" style="font-size:24px">${esc(e.name)}</h1>${notStarted?'':statusChip(e.status)}${e.tags.map(t=>`<span class="tag ${t.startsWith('Promotion')||t.startsWith('Starts')?'':'n'}">${t}</span>`).join('')}</div><span class="muted" style="font-size:16px">${esc(e.title)} · ${e.dept}</span></div>
         <div class="col" style="align-items:flex-end"><button class="btn secondary md" data-act="edit" data-id="${e.id}">${I.edit} Edit profile</button><span class="small muted">${e.updated || 'Last updated by Sara · 5 Dec'}</span></div></div>
       <div class="facts">${[['Department',e.dept],['Level',e.level],['Reports to',e.manager],['Start date',e.start],['Employee ID',e.id]].map(([k,v])=>`<div class="col" style="gap:4px"><span class="over">${k}</span><b>${esc(v)}</b></div>`).join('')}</div>
