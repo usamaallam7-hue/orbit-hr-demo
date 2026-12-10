@@ -292,3 +292,8 @@ html,body{overflow-x:clip}
   .table-card{background:transparent;box-shadow:none;padding:0}
   .emp{min-width:0} .emp .nm{min-width:0} .emp .nm span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 }
+
+/* request urgency: red = decide now (≤2 days), amber = within 14 days, grey = later */
+.tag.u-now{background:#FEF3F2;color:#B42318}
+.tag.u-soon{background:#FFFAEB;color:#B54708}
+.tag.u-later{background:#F5F5F5;color:#525252}

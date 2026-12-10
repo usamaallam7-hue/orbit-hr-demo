@@ -35,6 +35,8 @@ const state = {
   total: 186, pendingTotal: 12,
   view: {name:'dashboard'}, q:'', fDept:'All', fStatus:'All', undo:null,
 };
+const daysOf = w => /Today/.test(w)?0:/Tomorrow/.test(w)?1:+((w.match(/(\d+) days?/)||[])[1]||99);
+const urg = w => { const d = daysOf(w); return d<=2?'u-now':d<=14?'u-soon':'u-later'; };
 const byId = id => state.employees.find(e => e.id === id);
 
 /* ---------- icons ---------- */
@@ -107,11 +109,11 @@ function viewDashboard(){
     </section>
     <section class="two">
       <div class="dcard"><div class="dhead"><h2>Pending requests <span class="brand">(${state.pendingTotal})</span></h2><button class="see" data-act="review" data-id="${state.requests[0]?.id||''}">See all Requests</button></div>
-        <div class="reqs">${state.requests.length ? state.requests.map(r => { const e = byId(r.emp); return `
+        <div class="reqs">${state.requests.length ? [...state.requests].sort((a,b)=>daysOf(a.when)-daysOf(b.when)).map(r => { const e = byId(r.emp); return `
           <button class="req" data-act="review" data-id="${r.id}" aria-label="Review ${esc(e.name)}'s request">
             ${av(e.name)}
             <span class="who"><b>${esc(e.name)}  ·  ${e.dept}</b><span>${r.type} · ${r.dates} · ${r.days} day${r.days>1?'s':''}</span></span>
-            <span class="tag">${r.when}</span><span class="go">${FI.circRight}</span>
+            <span class="tag ${urg(r.when)}">${r.when}</span><span class="go">${FI.circRight}</span>
           </button>`; }).join('') : `<p class="muted" style="padding:24px 8px">All caught up — no requests waiting.</p>`}</div></div>
 
       <div class="dcard"><div class="dhead"><h2>Employees by department</h2><span class="meta">${state.total} people · 7 departments</span></div>
