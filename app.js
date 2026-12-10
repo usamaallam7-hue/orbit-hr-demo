@@ -106,8 +106,6 @@ function viewDashboard(){
       ${kpi('red','Open positions',28,'Sales 12 · Engineering 5 · Other 11')}
     </section>
     <section class="two">
-      <div class="dcard"><div class="dhead"><h2>Employees by department</h2><span class="meta">${state.total} people · 7 departments</span></div>
-        <div class="bars">${DEPTS.map(([d,v],i) => `<div class="bar"><span>${d}</span><div class="fill ${i?'':'first'}" style="width:${Math.round(v/max*380)}px">${v}</div></div>`).join('')}</div></div>
       <div class="dcard"><div class="dhead"><h2>Pending requests <span class="brand">(${state.pendingTotal})</span></h2><button class="see" data-act="review" data-id="${state.requests[0]?.id||''}">See all Requests</button></div>
         <div class="reqs">${state.requests.length ? state.requests.map(r => { const e = byId(r.emp); return `
           <button class="req" data-act="review" data-id="${r.id}" aria-label="Review ${esc(e.name)}'s request">
@@ -115,6 +113,9 @@ function viewDashboard(){
             <span class="who"><b>${esc(e.name)}  ·  ${e.dept}</b><span>${r.type} · ${r.dates} · ${r.days} day${r.days>1?'s':''}</span></span>
             <span class="tag">${r.when}</span><span class="go">${FI.circRight}</span>
           </button>`; }).join('') : `<p class="muted" style="padding:24px 8px">All caught up — no requests waiting.</p>`}</div></div>
+
+      <div class="dcard"><div class="dhead"><h2>Employees by department</h2><span class="meta">${state.total} people · 7 departments</span></div>
+        <div class="bars">${DEPTS.map(([d,v],i) => `<div class="bar"><span>${d}</span><div class="fill ${i?'':'first'}" style="width:${Math.round(v/max*380)}px">${v}</div></div>`).join('')}</div></div>
     </section>
     <section class="dcard table-card" aria-label="Employee directory">
       <div class="toolbar">
