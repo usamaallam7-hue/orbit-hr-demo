@@ -6,7 +6,7 @@ const TODAY = 'Thu, 10 Dec';
 const av = (n, c='') => PHOTO[n] ? `<img class="av ${c}" src="assets/people/${PHOTO[n]}.jpg" alt="">` : `<span class="av ${c}">${ini(n)}</span>`;
 
 /* ---------- data ---------- */
-const DEPTS = [['Engineering',72],['Operations',40],['Sales',28],['Marketing',20],['Other departments',26]];
+const DEPTS = [['Engineering',72,3,5],['Operations',40,1,4],['Sales',28,1,12],['Marketing',20,1,3],['Other departments',26,1,4]]; // name, headcount, out today, open roles
 const LEVELS = ['L1 · Junior','L2 · Engineer','L3 · Engineer II','L4 · Senior','L5 · Staff','L6 · Principal'];
 const MANAGERS = ['Karim Mansour','Hana Fawzy','Omar Farouk','Laila Mahmoud','Sara Ibrahim'];
 const ALL_DEPTS = ['Engineering','Operations','Sales','Marketing','Product & Design','Customer Support','HR & Finance'];
@@ -91,7 +91,8 @@ function viewDashboard(){
   const max = DEPTS[0][1];
   const list = filtered();
   const filtersOn = state.q || state.fDept !== 'All' || state.fStatus !== 'All';
-  const kpi = (cls, t, n, s) => `<div class="kpi ${cls}"><span class="kt">${t}</span><div class="kb"><span class="n">${n}</span><span class="ks">${s}</span></div></div>`;
+  const kpi = (cls, t, n, s, extra='') => `<div class="kpi ${cls}"><span class="kt">${t}</span><div class="kb"><div class="nrow"><span class="n">${n}</span>${extra}</div><span class="ks">${s}</span></div></div>`;
+  const off = `<div class="offstack" aria-label="Off today: Ahmed Usama, Daniel Weber, Sara Kamal, Mona Rashad and 3 more"><img src="assets/people/ahmed.jpg" alt=""><span>DW</span><span>SK</span><span class="d-av">MR</span><span class="more d-av">+3</span><span class="more m-av">+4</span></div>`;
   return `
   <div class="dash fade">
     <div class="head">
@@ -103,21 +104,28 @@ function viewDashboard(){
     </div>
     <section class="kpis" aria-label="Summary">
       ${kpi('hero','Total employees',state.total,`${state.total-186+12>=0?'+':''}${state.total-186+12} vs last month`)}
-      ${kpi('blue','On vacation today',onVac,'4% of the company')}
-      ${kpi('green','New this month',19 + (state.total - 186),'Joined in December')}
-      ${kpi('red','Open positions',28,'Sales 12 · Engineering 5 · Other 11')}
+      ${kpi('plain','On vacation today',onVac,'5 annual · 2 sick · 4% of the company',off)}
+      ${kpi('plain','New this month',19 + (state.total - 186),'Joined in December')}
+      ${kpi('plain','Open positions',28,'Sales 12 · Engineering 5 · Other 11')}
     </section>
     <section class="two">
       <div class="dcard"><div class="dhead"><h2>Pending requests <span class="brand">(${state.pendingTotal})</span></h2><button class="see" data-act="review" data-id="${state.requests[0]?.id||''}">See all Requests</button></div>
         <div class="reqs">${state.requests.length ? [...state.requests].sort((a,b)=>daysOf(a.when)-daysOf(b.when)).map(r => { const e = byId(r.emp); return `
-          <button class="req" data-act="review" data-id="${r.id}" aria-label="Review ${esc(e.name)}'s request">
-            ${av(e.name)}
-            <span class="who"><b>${esc(e.name)}  ·  ${e.dept}</b><span>${r.type} · ${r.dates} · ${r.days} day${r.days>1?'s':''}</span></span>
-            <span class="tag ${urg(r.when)}">${r.when}</span><span class="go">${FI.circRight}</span>
-          </button>`; }).join('') : `<p class="muted" style="padding:24px 8px">All caught up — no requests waiting.</p>`}</div></div>
+          <div class="req">
+            <button class="req-main" data-act="review" data-id="${r.id}" aria-label="Review ${esc(e.name)}'s request">
+              ${av(e.name)}
+              <span class="who"><b>${esc(e.name)}  ·  ${e.dept}</b><span>${r.type} · ${r.dates} · ${r.days} day${r.days>1?'s':''}</span><span class="tag ${urg(r.when)} m-only">${r.when}</span></span>
+              <span class="tag ${urg(r.when)} d-only">${r.when}</span>
+            </button>
+            <div class="qa"><button class="qbtn ok" data-act="approve" data-id="${r.id}" aria-label="Approve ${esc(e.name)}'s request" title="Approve"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="qbtn no" data-act="rejectStart" data-id="${r.id}" aria-label="Reject ${esc(e.name)}'s request" title="Reject"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M7 7l10 10M17 7 7 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>
+          </div>`; }).join('') : `<p class="muted" style="padding:24px 8px">All caught up — no requests waiting.</p>`}</div></div>
 
       <div class="dcard"><div class="dhead"><h2>Employees by department</h2><span class="meta">${state.total} people · 7 departments</span></div>
-        <div class="bars">${DEPTS.map(([d,v],i) => `<div class="bar"><span class="bl">${d}</span><span class="bv">${v}</span><div class="btrack"><div class="fill ${i?'':'first'}" style="width:${(v/max*100).toFixed(1)}%">${v}</div></div></div>`).join('')}</div></div>
+        <div class="alert" role="note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" stroke="#B42318" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><p><b>Sales is understaffed.</b> 12 open roles for 28 people (43% gap), and 1 is out today.</p><button class="alink" data-act="toast" data-msg="The open roles page is not part of this demo.">View roles</button></div>
+        <div class="dt" role="table" aria-label="Departments">
+          <div class="dt-r dt-h" role="row"><span role="columnheader">Department</span><span role="columnheader">Headcount</span><span role="columnheader">Out today</span><span role="columnheader">Open</span><span role="columnheader">Gap</span></div>
+          ${DEPTS.map(([d,v,o,op],i) => { const g=Math.round(op/v*100), hi=g>=25; return `<div class="dt-r${hi?' hi':''}" role="row"><span class="dn" role="cell">${d}</span><span class="dhc" role="cell"><span class="btrack"><span class="fill ${i?'':'first'}" style="width:${(v/max*100).toFixed(1)}%"></span></span><b>${v}</b></span><span class="dc" role="cell">${o}</span><span class="dc" role="cell">${op}</span><span class="dc" role="cell"><span class="gap">${g}%</span></span><span class="dm" aria-hidden="true">${o} out today · ${op} open · <em>${g}% gap</em></span></div>`; }).join('')}
+        </div></div>
     </section>
     <section class="dcard table-card" aria-label="Employee directory">
       <div class="toolbar">
