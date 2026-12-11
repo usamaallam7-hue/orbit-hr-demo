@@ -148,9 +148,11 @@ function viewDashboard(){
 function openReview(id, mode='review'){
   const r = state.requests.find(x => x.id === id); if (!r) return;
   const e = byId(r.emp); const rem = 21 - e.vac.used - e.vac.booked;
-  const rec = r.rec.s === 'yes' ? `<div class="rec yes"><span class="over">Team Lead recommendation</span><div class="row" style="gap:8px">${I.up}<b>Recommended by ${r.rec.by}</b></div><span class="muted">“${esc(r.rec.note)}”</span><span class="small muted">${r.rec.date} · For information only — you make the final decision.</span></div>`
-    : r.rec.s === 'no' ? `<div class="rec no"><span class="over">Team Lead recommendation</span><div class="row" style="gap:8px">${I.down}<b>Not recommended by ${r.rec.by}</b></div><span class="muted">“${esc(r.rec.note)}”</span><span class="small muted">${r.rec.date} · For information only — you make the final decision.</span></div>`
-    : `<div class="rec wait"><span class="over">Team Lead recommendation</span><div class="row" style="gap:8px">${I.clock}<b>Awaiting review from ${r.rec.by}</b></div><span class="small muted">Not required — you can approve or reject now.</span></div>`;
+  const ic = { yes:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 12.5l4 4L18 8.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>', no:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M7 7l10 10M17 7 7 17" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>', wait:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="13" r="7" stroke="#fff" stroke-width="2"/><path d="M12 10v3.5M10 3h4" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>' }[r.rec.s];
+  const rec = `<div class="rec ${r.rec.s}"><span class="rec-ic">${ic}</span><span class="over">Team Lead Recommendation</span>`
+    + (r.rec.s === 'yes' ? `<b>Recommended by ${r.rec.by}</b><span class="rq">“${esc(r.rec.note)}”</span><span class="small muted">For information only — you make the final decision.</span>`
+    : r.rec.s === 'no' ? `<b>Not recommended by ${r.rec.by}</b><span class="rq">“${esc(r.rec.note)}”</span><span class="small muted">${r.rec.on ? r.rec.on + ' · ' : ''}For information only — you make the final decision.</span>`
+    : `<b>Awaiting review from ${r.rec.by}</b><span class="rq">Requested ${r.requested || '2 Dec'} · ${r.rec.by.split(' ')[0]} hasn’t added a recommendation yet</span><span class="small muted">Not required — you can approve or reject now.</span>`) + `</div>`;
   const W = v => `${v/21*100}%`;
   $('#drawer').innerHTML = `
     <header><h2 class="h3" id="drawerTitle">${mode==='reject'?'Reject':'Review'} vacation request</h2><button class="icon-btn" data-act="closeDrawer" aria-label="Close">${I.close}</button></header>

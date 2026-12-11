@@ -422,3 +422,12 @@ html,body{overflow-x:clip}
 .kpis{align-items:stretch}
 .kpi,.kpi.hero{height:auto;min-height:158px;justify-content:space-between;gap:20px}
 .kpi .kb{gap:4px}
+
+/* Team Lead recommendation card — matches Figma "Recomendation" section */
+.rec,.rec.no,.rec.yes,.rec.wait{background:#fff;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:4px;box-shadow:0 0 0 1px #F0F0F0}
+.rec-ic{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;margin-bottom:8px;box-shadow:0 0 0 3px #fff,0 0 0 4px currentColor}
+.rec.yes .rec-ic{background:#067647;color:#067647} .rec.no .rec-ic{background:#D92D20;color:#D92D20} .rec.wait .rec-ic{background:#F79009;color:#F79009}
+.rec .over{font-size:12px;letter-spacing:0;text-transform:none;color:#616161;font-weight:400}
+.rec b{font-size:16px;font-weight:600;line-height:22px}
+.rec.yes b{color:#067647} .rec.no b{color:#D92D20} .rec.wait b{color:#DC6803}
+.rec .rq{font-size:14px;line-height:20px;color:#424242}
