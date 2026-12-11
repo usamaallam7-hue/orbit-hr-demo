@@ -61,8 +61,8 @@ const I = {
 const statusChip = s => `<span class="chip ${({'Active':'active','On vacation':'vacation','On leave':'leave','Pending':'pending','Approved':'approved','Rejected':'rejected'})[s]}">${s}</span>`;
 
 /* ---------- navigation ---------- */
-const NAV = [['dashboard','Dashboard',FI.nav.dashboard],['people','Teams & People',FI.nav.people],['time','Time & Holidays',FI.nav.time]];
-const SOON = [['dept','Departments',FI.nav.dept],['mgr','Managers',FI.nav.mgr],['rep','Reports',FI.nav.rep],['set','Settings',FI.nav.set]];
+const NAV = [['dashboard','Dashboard',FI.nav.dashboard],['people','Teams & People',FI.nav.people]];
+const SOON = [['dept','Departments',FI.nav.dept],['mgr','Managers',FI.nav.mgr],['time','Time & Holidays',FI.nav.time],['rep','Reports',FI.nav.rep],['set','Settings',FI.nav.set]];
 function renderNav(){
   const cur = state.view.name === 'dashboard' ? 'dashboard' : 'people';
   $('#nav').innerHTML = NAV.map(([k,l,ic]) => {
@@ -103,10 +103,10 @@ function viewDashboard(){
       </div>
     </div>
     <section class="kpis" aria-label="Summary">
-      ${kpi('hero','Total employees',state.total,`${state.total-186+12>=0?'+':''}${state.total-186+12} vs last month`)}
-      ${kpi('plain','On vacation today',onVac,'5 annual · 2 sick · 4% of the company',off)}
-      ${kpi('plain','New this month',19 + (state.total - 186),'Joined in December')}
-      ${kpi('plain','Open positions',28,'Sales 12 · Engineering 5 · Other 11')}
+      ${kpi('hero','Total employees',state.total,`${state.total-186+12>=0?'+':''}${state.total-186+12} net vs. November`)}
+      ${kpi('plain','On vacation today',onVac,'Annual leave · 3% of employees',off)}
+      ${kpi('plain','New this month',19 + (state.total - 186),'Joined so far in December')}
+      ${kpi('plain','Open positions',28,'Sales 12 · Engineering 5 · Other departments 11')}
     </section>
     <section class="two">
       <div class="dcard"><div class="dhead"><h2>Pending requests <span class="brand">(${state.pendingTotal})</span></h2><button class="see" data-act="review" data-id="${state.requests[0]?.id||''}">See all Requests</button></div>

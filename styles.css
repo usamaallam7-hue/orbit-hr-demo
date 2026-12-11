@@ -419,3 +419,6 @@ html,body{overflow-x:clip}
 
 .offstack .m-av{display:none}
 @media (max-width:640px){.offstack>*{width:26px;height:26px;font-size:9px}.offstack .d-av{display:none}.offstack .m-av{display:grid}}
+.kpis{align-items:stretch}
+.kpi,.kpi.hero{height:auto;min-height:158px;justify-content:space-between;gap:20px}
+.kpi .kb{gap:4px}
