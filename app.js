@@ -41,16 +41,19 @@ const state = {
   ],
   // Karim's view (Figma D1)
   team: [
-    {name:'Nour Hassan',title:'Senior Frontend Engineer',status:'Active'},
-    {name:'Ahmed Samir',title:'Backend Engineer',status:'On vacation',off:'Back 14 Dec'},
-    {name:'Daniel Weber',title:'DevOps Engineer',status:'Active',off:'22 Dec'},
-    {name:'Mariam Fathy',title:'QA Engineer',status:'Active'},
-    {name:'Salma Nabil',title:'Frontend Engineer',status:'Active',off:'—'},
-    {name:'Mostafa Hamdy',title:'Mobile Engineer',status:'On leave',off:'28 Dec – 3 Jan'},
+    {name:'Nour Hassan',title:'Senior Frontend Engineer',level:'L4 · Senior',status:'Active'},
+    {name:'Ahmed Samir',title:'Backend Engineer',level:'L3 · Engineer II',status:'On vacation',off:'Back 14 Dec'},
+    {name:'Daniel Weber',title:'DevOps Engineer',level:'L3 · Engineer II',status:'Active',off:'22 Dec'},
+    {name:'Mariam Fathy',title:'QA Engineer',level:'L2 · Engineer',status:'Active'},
+    {name:'Salma Nabil',title:'Frontend Engineer',level:'L2 · Engineer',status:'Active',off:'—'},
+    {name:'Mostafa Hamdy',title:'Mobile Engineer',level:'L4 · Senior',status:'On leave',off:'28 Dec – 3 Jan'},
+    {name:'Hossam Adel',title:'Backend Engineer',level:'L3 · Engineer II',status:'Active',off:'—'},
+    {name:'Yara Mostafa',title:'Frontend Engineer',level:'L2 · Engineer',status:'Active',off:'—'},
+    {name:'Karim Mansour',title:'Engineering Team Lead',level:'L5 · Staff',status:'Active',off:'22 Dec'},
   ],
   mariam: {state:'needs', note:''}, // needs → sent
   total: 186, pendingTotal: 12,
-  view: {name:'dashboard'}, q:'', fDept:'All', fStatus:'All', page:1, undo:null,
+  view: {name:'dashboard'}, q:'', fDept:'All', fStatus:'All', lq:'', fLevel:'All', fOff:'All', leadAll:false, page:1, undo:null,
   range:[new Date(2026,11,10), new Date(2026,11,12)], leadDate:new Date(2026,11,10), unread:10,
 };
 /* the other 178 employees: deterministic fake data so search, filters and pages work on all 186 */
@@ -312,11 +315,15 @@ function applyPick(){
 const DD = {
   fDept:{title:'Department', all:'All departments', opts:ALL_DEPTS, field:'dept'},
   fStatus:{title:'Status', all:'All statuses', opts:['Active','On vacation','On leave'], field:'status', dots:{'Active':'var(--green)','On vacation':'var(--blue)','On leave':'var(--amber)'}},
+  fLevel:{title:'Level', all:'All levels', opts:['L2 · Engineer','L3 · Engineer II','L4 · Senior','L5 · Staff'], field:'level', team:true},
+  fOff:{title:'Time off', all:'Everyone', opts:['At work','On vacation','On leave'], field:'offState', team:true, dots:{'At work':'var(--green)','On vacation':'var(--blue)','On leave':'var(--amber)'}},
 };
+const teamRow = t => ({...t, offState: t.status==='Active' ? 'At work' : t.status});
 function ddHTML(k){
   const d = DD[k]; const cur = state[k];
   const row = (v, label, n) => `<button class="dd-opt ${cur===v?'on':''}" role="option" aria-selected="${cur===v}" data-act="ddPick" data-k="${k}" data-v="${v}" ${cur===v?'data-focus':''}>${d.dots&&d.dots[v]?`<i class="dot" style="background:${d.dots[v]}"></i>`:''}<span class="grow">${label}</span><span class="dd-n">${n}</span><svg class="dd-ck" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
-  return `<div class="dd dd-${k}" role="listbox" aria-label="${d.title}"><span class="dd-title">${d.title}</span>${row('All', d.all, state.employees.length)}${d.opts.map(v => row(v, v, state.employees.filter(e => e[d.field] === v).length)).join('')}</div>`;
+  const list = d.team ? state.team.map(teamRow) : state.employees;
+  return `<div class="dd dd-${k}" role="listbox" aria-label="${d.title}"><span class="dd-title">${d.title}</span>${row('All', d.all, list.length)}${d.opts.map(v => row(v, v, list.filter(e => e[d.field] === v).length)).join('')}</div>`;
 }
 const NOTIFS = [
   {who:'Nour Hassan', rest:' requested annual leave · 21–23 Dec', meta:'Karim: Not recommended · 2h ago', req:'r2'},
@@ -550,11 +557,20 @@ function cancelForm(){
 /* ---------- Team Lead view (Figma D1, D1b) ---------- */
 function viewLead(){
   const ok = nourApproved(); const nourPending = !!nourReq(); const sent = state.mariam.state === 'sent';
-  const rows = [
+  const offRows = [
     ['Ahmed Samir',{a:[0,1]}],['Daniel Weber',{a:[8]}],['Karim Mansour',{a:[8]}],
     ['Nour Hassan', ok ? {a:[7,8,9]} : nourPending ? {p:[7,8,9]} : {}],
     ['Mariam Fathy', sent ? {p:[10]} : {n:[10]}],
   ];
+  const offNames = offRows.filter(([,o]) => o.a || o.p || o.n).map(([n]) => n);
+  const atWork = state.team.map(t => t.name).filter(n => !offNames.includes(n));
+  const rows = state.leadAll ? [...offRows, ...atWork.map(n => [n,{}])] : offRows.filter(([,o]) => o.a || o.p || o.n);
+  const perDay = DAYS.map((_,i) => { let a=0,p=0; for (const [,o] of offRows){ if (o.a?.includes(i)) a++; else if (o.p?.includes(i) || o.n?.includes(i)) p++; } return [a,p]; });
+  const outCell = ([a,p]) => { const cls = a>=2 ? (a+p>=3?'r':'w') : a===1 ? 'o' : p ? 'd' : ''; const t = a===0 && !p ? '–' : a===0 ? `+${p}` : `${a}${p?` +${p}`:''}`; return `<span class="oc ${cls}" aria-label="${a} off${p?`, ${p} pending`:''}">${t}</span>`; };
+  const L = state.lq.trim().toLowerCase();
+  const leadFiltered = !!L || state.fLevel !== 'All' || state.fOff !== 'All';
+  const teamList = state.team.map(teamRow).filter(t => (!L || t.name.toLowerCase().includes(L) || t.title.toLowerCase().includes(L)) && (state.fLevel==='All' || t.level===state.fLevel) && (state.fOff==='All' || t.offState===state.fOff));
+  const shown = leadFiltered ? teamList : teamList.slice(0, 6);
   const cell = (o,i) => o.a?.includes(i) ? 'a' : o.p?.includes(i) ? 'p' : o.n?.includes(i) ? 'n' : '';
   const kpi = (cls, t, n, s) => `<div class="kpi ${cls}"><span class="kt">${t}</span><div class="kb"><span class="n">${n}</span><span class="ks">${s}</span></div></div>`;
   const offNote = ok ? 'Tue 22 Dec: 3 off (Nour’s request was approved).' : nourPending ? 'Tue 22 Dec: 2 off now, 3 if Nour’s request is approved. Pending days are not counted as time off.' : 'Tue 22 Dec: 2 off.';
@@ -571,30 +587,33 @@ function viewLead(){
       ${kpi('plain','Open positions',5,'In Engineering')}
     </section>
     <section class="lead-two">
-      <div class="card"><div class="dhead"><h2>Who’s off · next 2 weeks</h2><span class="meta">Engineering</span></div>
+      <div class="card"><div class="dhead"><h2>Who’s off · next 2 weeks</h2><button class="link-b" data-act="leadAll" aria-expanded="${state.leadAll}">${state.leadAll?'Show fewer':`Show everyone (${state.team.length}) →`}</button></div>
         <div class="grid-wrap"><div class="who-grid" role="table" aria-label="Who is off in the next two weeks">
           <span></span>${DAYS.map(([w,d],i)=>`<span class="dh ${i===8?'hi':''}" role="columnheader">${w}<b>${d}</b></span>`).join('')}
+          <span class="nm out" role="rowheader">Out per day</span>${perDay.map(outCell).join('')}
           ${rows.map(([n,o])=>`<span class="nm" role="rowheader">${av(n)}${n}</span>${DAYS.map((_,i)=>{ const c = cell(o,i); return `<span class="c ${c}" ${c?`aria-label="${n}: ${c==='a'?'approved':c==='p'?'pending, Sara decides':'needs your recommendation'}"`:''}></span>`; }).join('')}`).join('')}
         </div></div>
         <div class="legend"><span><i class="dot" style="background:var(--brand)"></i>Approved</span><span><i class="dot" style="background:var(--brand-100);border:1px dashed var(--brand-300)"></i>Pending — Sara decides</span><span><i class="dot" style="border:1.5px dashed var(--ink-6)"></i>Needs your recommendation</span></div>
-        <span class="small muted">${offNote}</span></div>
-      <div class="card"><div class="dhead"><h2>Your recommendation needed</h2></div>
+        <span class="small muted">${offNote}</span>
+        <span class="small muted">${state.leadAll ? `Showing all ${state.team.length} people in the team.` : `Only the ${offNames.length} people with time off in these 2 weeks are shown. ${state.team.length - offNames.length} others are at work every day.`}</span></div>
+      <div class="card rec-card">${sent ? '<img class="sent-ill" src="assets/rec-sent.png" alt="">' : '<div class="dhead"><h2>Your recommendation needed</h2></div>'}
         <div class="row">${av('Mariam Fathy')}<div class="grow col" style="gap:0"><b>Mariam Fathy</b><span class="small muted">QA Engineer · Annual · 24 Dec · 1 day</span></div>${statusChip('Pending')}</div>
-        ${sent ? `<span class="small muted">Sara (HR) makes the final decision. Your recommendation doesn’t approve or reject the request.</span>
-          <div class="sent" role="status"><b>✓ Recommendation sent to Sara</b><span class="small">${state.mariam.rec==='yes'?'Recommended':'Not recommended'} · Mariam Fathy · 24 Dec. Sara makes the final decision.</span></div>
-          <button class="btn tertiary sm" style="align-self:flex-start" data-act="leadUndo">Change recommendation</button>`
+        ${sent ? `<div class="sent" role="status"><b>Recommendation sent to Sara</b><span class="small">${state.mariam.rec==='yes'?'Recommended':'Not recommended'} · Mariam Fathy · 24 Dec. Sara makes the final decision.</span></div>`
         : `<div class="field note"><label for="leadNote">Note for Sara</label><input id="leadNote" placeholder="e.g. Release is done by then" value="${esc(state.mariam.note)}"><span class="help">Optional. Sara sees it with your recommendation.</span></div>
           <div class="row"><button class="btn primary md grow" data-act="leadRec" data-v="yes">Recommend</button><button class="btn secondary md grow" data-act="leadRec" data-v="no">Not recommend</button></div>
           <span class="small muted">Sara (HR) makes the final decision. Your recommendation doesn’t approve or reject the request.</span>`}
       </div>
     </section>
     <section class="card table-card" aria-label="Engineering team">
-      <div class="toolbar"><h2>Engineering team <span class="brand">(9)</span></h2><span class="small muted">Read-only for Team Leads</span></div>
-      <table class="table"><colgroup><col style="width:30%"><col style="width:26%"><col style="width:18%"><col style="width:26%"></colgroup>
-        <thead><tr><th>Employee</th><th class="h-title">Job title</th><th>Status</th><th>Time off</th></tr></thead><tbody>
-        ${state.team.map(t=>`<tr><td class="c1"><div class="emp">${av(t.name)}<div class="nm"><b>${t.name}</b></div></div></td><td class="c2 h-title">${t.title}</td><td class="c4">${statusChip(t.status)}</td><td class="c-lead m">${teamOff(t.name) ?? t.off ?? '—'}</td></tr>`).join('')}
-      </tbody></table>
-      <div class="foot"><span>Showing 6 of 9</span></div>
+      <div class="toolbar"><h2>Engineering team <span class="brand">(${state.team.length})</span></h2>
+        <label class="pill-in"><input id="lq" value="${esc(state.lq)}" placeholder="Search by name or job title" aria-label="Search the team">${FI.search18}</label>
+        <button class="filter fbtn" data-act="dd" data-k="fLevel" aria-haspopup="listbox">Level: ${state.fLevel==='All'?'All':state.fLevel.split(' · ')[0]}${FI.down18}</button>
+        <button class="filter fbtn" data-act="dd" data-k="fOff" aria-haspopup="listbox">Time off: ${state.fOff}${FI.down18}</button></div>
+      ${shown.length ? `<table class="table lead-t"><colgroup><col style="width:26%"><col style="width:22%"><col style="width:15%"><col style="width:16%"><col style="width:21%"></colgroup>
+        <thead><tr><th>Employee</th><th class="h-title">Job title</th><th class="h-lvl">Level</th><th>Status</th><th>Time off</th></tr></thead><tbody>
+        ${shown.map(t=>`<tr><td class="c1"><div class="emp">${av(t.name)}<div class="nm"><b>${t.name}</b></div></div></td><td class="c2 h-title">${t.title}</td><td class="h-lvl">${t.level}</td><td class="c4">${statusChip(t.status)}</td><td class="c-lead m">${teamOff(t.name) ?? t.off ?? '—'}</td></tr>`).join('')}
+      </tbody></table>` : `<div class="empty" style="padding:24px 0"><img src="assets/empty-search.png" alt=""><h3 class="h3">No team members match</h3><p class="muted">Try another name, or clear the filters.</p><button class="btn secondary md" data-act="leadClear">Clear filters</button></div>`}
+      <div class="foot"><span>Showing ${shown.length} of ${state.team.length} · Read-only for Team Leads</span></div>
     </section>
   </div>`;
 }
@@ -658,6 +677,8 @@ document.addEventListener('click', ev => {
     clearOne: () => { state[b.dataset.k] = 'All'; state.page = 1; render(); },
     role: () => { state.role = b.dataset.role; toggleMenu(false); go({name:'dashboard'}); toast(`Viewing as ${ME[state.role].name}`, state.role==='lead' ? 'Team Lead view: who is off, and requests waiting for a recommendation.' : 'HR view: the full dashboard.'); },
     leadRec: () => leadRecommend(b.dataset.v),
+    leadAll: () => { state.leadAll = !state.leadAll; render(); $('[data-act=leadAll]')?.focus(); },
+    leadClear: () => { state.lq=''; state.fLevel='All'; state.fOff='All'; render(); },
     leadUndo: () => { state.mariam = {state:'needs', note:state.mariam.note}; state.requests = state.requests.filter(r => r.id !== 'r5'); render(); },
     toast: () => toast('Not in this demo', b.dataset.msg),
     page: () => { const p = +b.dataset.p; if (!p) return; state.page = p; render(); $('.table-card')?.scrollIntoView({block:'start'}); },
@@ -690,6 +711,7 @@ document.addEventListener('input', ev => {
     if (!fromGlobal){ const q = $('#q'); q.focus(); q.setSelectionRange(pos,pos); } else $('.table-card')?.scrollIntoView({block:'start'});
   }
   if (t.id === 'leadNote') state.mariam.note = t.value;
+  if (t.id === 'lq'){ state.lq = t.value; const pos = t.selectionStart; render(); const q = $('#lq'); q.focus(); q.setSelectionRange(pos,pos); }
   if (t.closest('#empForm')){
     state.view.dirty = true;
     const e = state.view.id && byId(state.view.id);
