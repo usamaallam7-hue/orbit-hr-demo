@@ -598,3 +598,20 @@ textarea.ta:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-100
   .pop.sheet .dd-title{font-size:18px;letter-spacing:0;text-transform:none;color:var(--ink);padding:4px 0 8px}
   .pop.sheet .dd-opt{height:48px;font-size:15px}
 }
+
+/* mobile add form in 3 steps (Figma M7, M7b, M7c) */
+.stepper,.st-btn{display:none}
+@media (max-width:640px){
+  .stepped .fsec:not(.cur){display:none}
+  .stepped .stepper{display:flex;flex-direction:column;gap:10px}
+  .stepper .st-top{display:flex;align-items:center;gap:8px;font-size:13px}
+  .stepper .st-top b{color:var(--brand-600);font-weight:600}
+  .stepper .st-top .grow{font-weight:500;color:var(--ink-2)}
+  .stepper .st-bars{display:flex;gap:6px}
+  .stepper .st-bars i{flex:1;height:4px;border-radius:2px;background:#F3E7E0}
+  .stepper .st-bars i.on{background:var(--brand)}
+  .stepped .dk-btn,.stepped .factions>.note{display:none}
+  .stepped .st-btn{display:inline-flex;flex:1 1 0}
+  .stepped{padding-bottom:96px}
+  .stepped .factions{position:fixed;left:0;right:0;bottom:0;z-index:20;border-radius:0;padding:12px 16px 24px;border-top:1px solid #EFEFEF;box-shadow:0 -4px 12px rgba(0,0,0,.06)}
+}

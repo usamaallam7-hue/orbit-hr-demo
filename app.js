@@ -495,18 +495,22 @@ function viewForm(){
   const errCount = Object.keys(errs).length;
   const hasPic = val.photo || (e && PHOTO[e.name]);
   const photo = `<div class="photo full ${hasPic?'has':''}"><span class="ph" id="phPrev">${val.photo?`<img src="${val.photo}" alt="">`:e&&PHOTO[e.name]?`<img src="assets/people/${PHOTO[e.name]}.jpg" alt="">`:GALLERY}</span><div class="col grow" style="gap:4px"><span class="pt">Photo <span class="opt">(optional)</span></span><span class="small muted">JPG or PNG, up to 5 MB</span></div><button type="button" class="btn primary sm up" data-act="upload">Upload photo</button></div>`;
-  return `<form class="stack fade" id="empForm" novalidate>
+  const stepped = !e; const step = v.step || 0; const STEPS = FIELDS.map(f => f[0]);
+  const stepper = stepped ? `<div class="stepper" aria-label="Step ${step+1} of 3"><div class="st-top"><b>Step ${step+1} of 3</b><span class="grow">${STEPS[step]}</span><span class="small muted">${step<2?`Next: ${STEPS[step+1]}`:'Last step'}</span></div><div class="st-bars">${[0,1,2].map(i=>`<i class="${i<=step?'on':''}"></i>`).join('')}</div></div>` : '';
+  return `<form class="stack fade ${stepped?'stepped':''}" id="empForm" novalidate>
     <nav class="crumb" aria-label="Breadcrumb"><button type="button" data-act="home">Employees</button>${I.arrow}${e?`<button type="button" data-act="profile" data-id="${e.id}">${esc(e.name)}</button>${I.arrow}<b>Edit</b>`:'<b>Add employee</b>'}</nav>
     <div><h1 class="h1">${e?`Edit <em>${esc(e.name)}</em>`:'Add employee'}</h1><p class="sub">${e?'Same form as Add employee, pre-filled. Last saved 5 Dec by Sara.':'Create a profile. You can edit any of this later.'}</p></div>
     ${errCount?`<div class="banner" role="alert">${I.warn}<div><b style="color:var(--red-ink)">Fix ${plural(errCount,'field')} to continue</b><div class="small muted">${Object.keys(errs).map(k=>ALLF.find(f=>f[0]===k)[1]).join(' · ')}. Nothing was saved yet.</div></div></div>`:''}
-    ${FIELDS.map(([t,d,fs]) => `<section class="card fsec"><div class="col"><h2 class="t">${t}</h2><p class="small muted">${d}</p></div><div class="fgrid ${t==='Personal info'?'p3':''}">${fs.slice(0, t==='Job info'?2:fs.length).map(ctrl).join('')}${t==='Personal info'?photo:''}
+    ${stepper}
+    ${FIELDS.map(([t,d,fs],si) => `<section class="card fsec ${stepped&&si===step?'cur':''}"><div class="col"><h2 class="t">${t}</h2><p class="small muted">${d}</p></div><div class="fgrid ${t==='Personal info'?'p3':''}">${fs.slice(0, t==='Job info'?2:fs.length).map(ctrl).join('')}${t==='Personal info'?photo:''}
       ${t==='Job info'&&changedJob?`<div class="promo" role="group" aria-labelledby="promoT"><b id="promoT" style="font-size:15px">Job title and level changed — is this a promotion?</b>
         <label class="radio"><input type="radio" name="promo" value="yes" ${val.promo!=='no'?'checked':''}><span><b>Yes, record it in Career path</b><br><span class="small muted">Adds “${esc(val.title)} (${(val.level||'').split(' · ')[0]}) · Promoted” to ${first(e.name)}’s timeline.</span></span></label>
         ${val.promo!=='no'?`<div class="field"><label for="f_eff">Effective date <span class="rq">*</span></label><span class="dfield"><input id="f_eff" name="eff" value="${esc(val.eff||'1 Jul 2027')}" readonly data-act="datePick" data-k="eff" aria-haspopup="dialog">${FI.cal}</span><span class="help">Matches the earliest promotion review (Jul 2027)</span></div>`:''}
         <label class="radio"><input type="radio" name="promo" value="no" ${val.promo==='no'?'checked':''}><span><b>No, fixing a mistake</b><br><span class="small muted">Updates the profile only. Career path is not changed.</span></span></label></div>`:''}
       ${t==='Job info'?fs.slice(2).map(ctrl).join(''):''}</div></section>`).join('')}
     <div class="factions"><span class="note">${v.dirty?'<span class="row small muted" style="gap:6px"><i class="dot" style="background:var(--amber)"></i>Unsaved changes</span>':'<span class="small muted">Fields marked * are required.</span>'}</span><span class="grow"></span>
-      <button type="button" class="btn secondary" data-act="cancelForm">Cancel</button><button type="submit" class="btn primary">${e?'Save changes':'Add employee'}</button></div>
+      <button type="button" class="btn secondary dk-btn" data-act="cancelForm">Cancel</button><button type="submit" class="btn primary dk-btn">${e?'Save changes':'Add employee'}</button>
+      ${stepped?`<button type="button" class="btn secondary st-btn" data-act="stepPrev">${step===0?'Cancel':'Back'}</button>${step<2?'<button type="button" class="btn primary st-btn" data-act="stepNext">Next</button>':'<button type="submit" class="btn primary st-btn">Add employee</button>'}`:''}</div>
   </form>`;
 }
 function readForm(){
@@ -522,7 +526,7 @@ function validate(v){
 }
 function submitForm(){
   readForm(); const v = state.view.values; const errs = validate(v);
-  if (Object.keys(errs).length){ state.view.errors = errs; render(); $(`#f_${Object.keys(errs)[0]}`)?.focus(); return; }
+  if (Object.keys(errs).length){ state.view.errors = errs; if (!state.view.id){ const k0 = Object.keys(errs)[0]; state.view.step = Math.max(0, FIELDS.findIndex(f => f[2].some(x => x[0] === k0))); } render(); $(`#f_${Object.keys(errs)[0]}`)?.focus(); return; }
   if (state.view.id){
     const e = byId(state.view.id); const promo = (v.title !== e.title || v.level !== e.level) && v.promo !== 'no';
     const eff = v.eff || '1 Jul 2027';
@@ -693,6 +697,10 @@ document.addEventListener('click', ev => {
     markRead: () => { state.unread = 0; $('#pop').innerHTML = notifHTML(); render(); },
     notif: () => { const n = NOTIFS[+b.dataset.i]; closePop(); if (state.unread && !n.read) state.unread = Math.max(0, state.unread - 1); if (state.role === 'lead'){ state.role = 'hr'; } if (n.req){ go({name:'dashboard'}); openReview(n.req); } else go({name:'profile', id:n.emp, tab:'Overview'}); },
     notifAll: () => { closePop(); if (state.role === 'lead') state.role = 'hr'; go({name:'dashboard'}); openAllRequests(); },
+    stepNext: () => { readForm(); const st = state.view.step || 0; const keys = FIELDS[st][2].map(x => x[0]); const all = validate(state.view.values); const errs = Object.fromEntries(Object.entries(all).filter(([k]) => keys.includes(k)));
+      if (Object.keys(errs).length){ state.view.errors = errs; render(); $(`#f_${Object.keys(errs)[0]}`)?.focus(); return; }
+      state.view.errors = {}; state.view.step = st + 1; render(); window.scrollTo(0,0); $('.fsec.cur input, .fsec.cur select')?.focus({preventScroll:true}); },
+    stepPrev: () => { readForm(); const st = state.view.step || 0; if (!st) return cancelForm(); state.view.errors = {}; state.view.step = st - 1; render(); window.scrollTo(0,0); },
     upload: openUpload, choosePhoto: () => $('#photoInput').click(),
   })[act]?.();
 });
