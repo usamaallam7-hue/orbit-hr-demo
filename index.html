@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Orbit HR — Employees Dashboard (demo)</title>
-<meta name="claude:search" content="Interactive HR employees dashboard demo. Review and approve or reject vacation requests in a side panel, search and filter an employee directory, open profiles with vacation and career path tabs, and add or edit employees with form validation. Warm orange, rounded cards on a light grey background, like an HR admin app.">
+<meta name="claude:search" content="Interactive HR employees dashboard demo. Review and approve or reject vacation requests in a side panel, search and filter an employee directory, open profiles with vacation and career path tabs, add or edit employees with form validation, and switch to the Team Lead view. Warm orange, rounded cards on a light grey background, like an HR admin app.">
 <meta name="description" content="Interactive demo of the Orbit HR Employees Dashboard — Luftborn UI/UX task by Usama Allam.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,23 +13,22 @@
 </head>
 <body>
 <div class="blobs" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="top-fade" aria-hidden="true"></div>
 
 <header class="top">
-  <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="sideNav"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#525252" stroke-width="1.6" stroke-linecap="round"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
+  <button class="icon-btn menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="sideNav"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#525252" stroke-width="1.6" stroke-linecap="round"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
   <div class="logo"><span id="logoMark"></span><span>Orbit<br>Management System</span></div>
   <div class="top-right">
-    <label class="search-top"><input id="globalSearch" placeholder="Search People and more" aria-label="Search people"><span id="sIc"></span></label>
-    <button class="icon-btn" aria-label="Notifications, 10 unread"><span id="bIc"></span><span class="badge">10</span></button>
-    <button class="me" aria-label="Account: Sara Ibrahim, HR Manager" aria-haspopup="menu" data-act="toast" data-msg="The account menu (profile, sign out) is not part of this demo."><img src="assets/people/sara.jpg" alt=""><span class="me-t"><b>Sara Ibrahim</b><span>HR Manager</span></span><svg class="me-c" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#737373" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19.92 8.95 13.4 15.47a1.98 1.98 0 0 1-2.8 0L4.08 8.95"/></svg></button>
+    <label class="search-top"><input id="globalSearch" placeholder="Search people and more" aria-label="Search people"><span id="sIc"></span></label>
+    <button class="icon-btn" aria-label="Notifications, 10 unread" data-act="toast" data-msg="Notifications are not part of this demo."><span id="bIc"></span><span class="badge">10</span></button>
+    <div class="me-wrap">
+      <button class="me" id="meBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="meMenu"></button>
+      <div class="me-menu" id="meMenu" role="menu" aria-label="Switch view"></div>
+    </div>
   </div>
 </header>
 
-<aside class="side" id="sideNav" aria-label="Main navigation">
-  <h6>General</h6>
-  <nav class="nav" id="nav"></nav>
-  <h6 class="soon-h">Coming soon</h6>
-  <div class="soon" id="soon" aria-label="Pages not built yet"></div>
-</aside>
+<aside class="side" id="sideNav" aria-label="Main navigation"></aside>
 
 <main class="main" id="app" tabindex="-1"></main>
 
@@ -37,9 +36,10 @@
 <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle"></aside>
 <div class="dialog" id="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlgTitle"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="photoInput" accept="image/png,image/jpeg" hidden>
 
 <script src="icons.js"></script>
-<script src="app.js"></script>
 <script>logoMark.outerHTML=FI.logo;sIc.outerHTML=FI.search;bIc.outerHTML=FI.bell;</script>
+<script src="app.js"></script>
 </body>
 </html>
