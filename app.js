@@ -138,7 +138,7 @@ function analytics(){
   return `<section class="analytics" aria-label="People analytics">
     <div class="an-head"><h2>People Analytics</h2><span class="tag n">Potential Enhancements · beyond the assignment</span></div>
     <div class="charts">
-      <div class="card chart"><h2 class="t">Employee tenure</h2><span class="cs">Length of service · ${tmax} employees</span>
+      <div class="card chart c-ten"><h2 class="t">Employee tenure</h2><span class="cs">Length of service · ${tmax} employees</span>
         <div class="ten">${TENURE.map(([l,v]) => `<div class="ten-r"><div class="row"><span>${l}</span><b>${v} · ${Math.round(v/186*100)}%</b></div><div class="track"><i style="width:${(v/65*100).toFixed(1)}%"></i></div></div>`).join('')}</div></div>
       <div class="card chart"><h2 class="t">Headcount trend</h2><span class="cs">Monthly employees · Jul–Dec 2026</span>
         <div class="line" id="hcLine" role="img" aria-label="Headcount grew from 149 in July to 186 in December"></div>
@@ -241,7 +241,7 @@ function openReview(id, mode = 'review'){
         <div class="legend"><span><i class="dot" style="background:var(--ink-2)"></i>Approved time off</span><span><i class="dot" style="background:var(--brand-300)"></i>This request (pending)</span></div></div>`}
     </div>
     <footer>${mode==='reject'
-      ? `<button class="btn tertiary md" data-act="review" data-id="${r.id}">Back</button><span class="grow"></span><button class="btn secondary md" data-act="reject" data-id="${r.id}" data-skip="1">Skip reason</button><button class="btn danger md" data-act="reject" data-id="${r.id}">Reject request</button>`
+      ? `<button class="btn tertiary md back" data-act="review" data-id="${r.id}">Back</button><span class="grow"></span><button class="btn secondary md" data-act="reject" data-id="${r.id}" data-skip="1">Skip reason</button><button class="btn danger md" data-act="reject" data-id="${r.id}">Reject request</button>`
       : `<button class="btn primary md half" data-act="approve" data-id="${r.id}">Approve</button><button class="btn secondary md half" data-act="rejectStart" data-id="${r.id}">Reject</button>`}</footer>`;
   showLayer('#drawer');
   setTimeout(() => (mode==='reject' ? $('#reason') : $('#drawer [data-act=approve]'))?.focus(), 320);
@@ -275,7 +275,7 @@ function decide(id, approved, reason){
 function teamMonth(e){
   if (e.id !== 'EMP-0142') return '';
   const ok = nourApproved();
-  return `<section class="card"><h2 class="t">Karim’s team · this month</h2><b style="font-size:16px">${ok?3:2} people off on 22 Dec</b><span class="small muted">${ok?'Daniel Weber, Karim Mansour and Nour Hassan.':'Daniel Weber and Karim Mansour. Nour would be the 3rd.'}</span></section>`;
+  return `<section class="card o-team"><h2 class="t">Karim’s team · this month</h2><b style="font-size:16px">${ok?3:2} people off on 22 Dec</b><span class="small muted">${ok?'Daniel Weber, Karim Mansour and Nour Hassan.':'Daniel Weber and Karim Mansour. Nour would be the 3rd.'}</span></section>`;
 }
 function viewProfile(){
   const e = byId(state.view.id); const tab = state.view.tab || 'Vacations';
@@ -295,18 +295,18 @@ function viewProfile(){
   if (tab === 'Vacations'){
     const vrow = v => `<div class="vrow ${v.hl?'hl':''}"><div class="date"><b>${v.d}</b><span>${v.m}</span></div><div class="grow col" style="gap:2px"><b>${v.t}</b><span class="small muted">${esc(v.s)}</span></div>${statusChip(v.st)}</div>`;
     const has = e.vac.upcoming.length || e.vac.past.length || pend.length;
-    body = `<div class="cols"><div class="stack-s">
-      ${pend.map(r => `<section class="card"><div class="row between"><h2 class="t">Needs your decision</h2>${statusChip('Pending')}</div>
+    body = `<div class="cols vac"><div class="stack-s">
+      ${pend.map(r => `<section class="card o-need"><div class="row between"><h2 class="t">Needs your decision</h2>${statusChip('Pending')}</div>
         <div class="row" style="gap:14px;align-items:flex-start"><div class="date"><b>${r.d}</b><span>${r.m}</span></div><div class="col" style="gap:2px"><b style="font-size:15px">${r.type} leave · ${plural(r.days,'day')}</b><span class="small muted">“${esc(r.reason)}” · Requested ${r.requested}${r.covering?` · Covering: ${r.covering}`:''}</span></div></div>
         ${recCard(r)}
         <div class="row wrap" style="align-items:stretch"><div class="box grow" style="min-width:180px"><span class="over">Balance</span><b>${left} → ${left-r.days} days after approval</b></div><div class="box grow" style="min-width:180px"><span class="over">Team capacity · ${r.team}</span><b>${r.peak||'—'}</b></div></div>
         <div class="row"><button class="btn primary md" data-act="approve" data-id="${r.id}">Approve</button><button class="btn secondary md" data-act="rejectStart" data-id="${r.id}">Reject</button></div></section>`).join('')}
       ${has ? `
-      <section class="card" style="gap:4px"><h2 class="t">Upcoming</h2>${e.vac.upcoming.length?e.vac.upcoming.map(vrow).join(''):'<p class="muted" style="padding:12px 0">Nothing booked.</p>'}</section>
-      <section class="card" style="gap:4px"><h2 class="t">Past</h2>${e.vac.past.length?e.vac.past.map(vrow).join(''):'<p class="muted" style="padding:12px 0">No past time off.</p>'}</section>`
-      : `<section class="card" style="min-height:320px"><div class="empty"><img src="assets/no-vacations.png" alt=""><h3 class="h3">No time-off requests yet</h3><p class="muted">Requests ${first(e.name)} submits will appear here for ${first(e.manager)}’s recommendation and your decision.</p></div></section>`}
+      <section class="card o-up" style="gap:4px"><h2 class="t">Upcoming</h2>${e.vac.upcoming.length?e.vac.upcoming.map(vrow).join(''):'<p class="muted" style="padding:12px 0">Nothing booked.</p>'}</section>
+      <section class="card o-past" style="gap:4px"><h2 class="t">Past</h2>${e.vac.past.length?e.vac.past.map(vrow).join(''):'<p class="muted" style="padding:12px 0">No past time off.</p>'}</section>`
+      : `<section class="card o-up" style="min-height:320px"><div class="empty"><img src="assets/no-vacations.png" alt=""><h3 class="h3">No time-off requests yet</h3><p class="muted">Requests ${first(e.name)} submits will appear here for ${first(e.manager)}’s recommendation and your decision.</p></div></section>`}
     </div><div class="stack-s">
-      <section class="card" style="gap:12px"><h2 class="t">Annual leave ${later?'2027':'2026'}</h2><span class="small muted" style="margin-top:-8px">21 days per year · company policy</span>
+      <section class="card o-bal" style="gap:12px"><h2 class="t">Annual leave ${later?'2027':'2026'}</h2><span class="small muted" style="margin-top:-8px">21 days per year · company policy</span>
         <div class="row" style="align-items:baseline;gap:10px"><span style="font-size:56px;font-weight:700;line-height:1">${left}</span><span class="muted">days ${later?'available':'remaining'}</span></div>
         ${later ? '' : `<div class="track"><i style="width:${W(e.vac.used)};background:var(--bar)"></i><i style="width:${W(e.vac.booked)};background:var(--brand-200)"></i></div>`}
         ${[['Used',e.vac.used,'var(--brand)'],['Booked (approved, upcoming)',e.vac.booked,'var(--brand-200)'],...(later?[]:[['Remaining',left,'var(--line-2)']])].map(([k,v,c])=>`<div class="kvl"><span class="muted">${later?'':`<i class="dot" style="background:${c}"></i>`}${k}</span><b>${plural(v,'day')}</b></div>`).join('')}
