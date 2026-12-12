@@ -582,7 +582,7 @@ function viewLead(){
   return `<div class="dash fade">
     <div class="head">
       <div class="hello"><h1>Good morning <em>Karim!</em></h1><p>Your team · 9 people · ${ok?3:2} off on 22 Dec · ${TODAY}</p></div>
-      <div class="head-actions"><button class="date-btn" data-act="leadDate" aria-haspopup="dialog">${FI.cal}<span>${fmt(state.leadDate)}</span>${FI.circDown}</button></div>
+      <div class="head-actions"><button class="date-btn" data-act="range" aria-haspopup="dialog">${FI.cal}<span>${fmt(state.range[0])}${state.range[1]&&+state.range[1]!==+state.range[0]?` <em>To ${fmt(state.range[1])}</em>`:''}</span>${FI.circDown}</button></div>
     </div>
     <section class="kpis" aria-label="Team summary">
       ${kpi('hero','My team',9,'Engineering · Cairo')}
