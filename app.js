@@ -154,11 +154,16 @@ function filtered(){
 }
 function reqRow(r){
   const e = byId(r.emp);
-  return `<button class="req" data-act="review" data-id="${r.id}" aria-label="Review ${esc(e.name)}’s request, ${r.type} leave ${r.dates}">
-    ${av(e.name)}
-    <span class="who"><b>${esc(e.name)} · ${e.dept}</b><span>${r.type} · ${r.dates} · ${plural(r.days,'day')}</span></span>
-    <span class="when"><span class="tag ${urg(r.when)}">${r.when}</span></span>
-    <span class="go" aria-hidden="true">${I.arrow}</span></button>`;
+  return `<div class="req">
+    <button class="req-main" data-act="review" data-id="${r.id}" aria-label="Review ${esc(e.name)}’s request, ${r.type} leave ${r.dates}">
+      ${av(e.name)}
+      <span class="who"><b>${esc(e.name)} · ${e.dept}</b><span>${r.type} · ${r.dates} · ${plural(r.days,'day')}</span></span>
+      <span class="when"><span class="tag ${urg(r.when)}">${r.when}</span></span>
+    </button>
+    <span class="req-acts">
+      <button class="qa ok" data-act="approve" data-id="${r.id}" aria-label="Approve ${esc(e.name)}’s request" title="Approve"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="qa no" data-act="rejectStart" data-id="${r.id}" aria-label="Reject ${esc(e.name)}’s request" title="Reject"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    </span></div>`;
 }
 function analytics(){
   const tmax = state.total;
@@ -379,7 +384,7 @@ let lastFocus = null;
 function showLayer(sel){ lastFocus = lastFocus || document.activeElement; $('#scrim').classList.add('show'); $(sel).classList.add('show'); }
 function closeLayers(){ $('#scrim').classList.remove('show'); $('.side').classList.remove('open'); $('#menuBtn').setAttribute('aria-expanded','false'); $('#drawer').classList.remove('show'); $('#dialog').classList.remove('show'); lastFocus?.focus?.(); lastFocus = null; }
 
-function decide(id, approved, reason){
+function decide(id, approved, reason, stay){
   const i = state.requests.findIndex(x => x.id === id); const r = state.requests[i]; const e = byId(r.emp);
   const snapshot = JSON.stringify({requests:state.requests, emp:e, pending:state.pendingTotal});
   state.requests.splice(i, 1); state.pendingTotal--;
@@ -387,7 +392,7 @@ function decide(id, approved, reason){
   else { e.vac.past.unshift({d:r.d,m:r.m,t:`${r.type} leave · ${plural(r.days,'day')}`,s:reason?`Rejected by Sara just now · Reason: “${reason}”`:'Rejected by Sara just now · no reason given',st:'Rejected'}); }
   state.undo = () => { const s = JSON.parse(snapshot); state.requests = s.requests; Object.assign(e, s.emp); state.pendingTotal = s.pending; render(); toast('Decision undone','The request is pending again.'); };
   closeLayers();
-  if (state.view.name === 'dashboard') go({name:'profile', id:e.id, tab:'Vacations'}); else render();
+  if (state.view.name === 'dashboard' && !stay) go({name:'profile', id:e.id, tab:'Vacations'}); else render();
   const f = first(e.name);
   toast(approved ? 'Vacation approved' : 'Request rejected',
     approved ? `${f} will be off ${r.dates}. Balance is now ${rem(e)} days. ${f} and ${first(r.rec.by)} are notified.`
@@ -642,7 +647,7 @@ document.addEventListener('click', ev => {
   ({
     add: openAdd, home: () => go({name:'dashboard'}),
     review: () => id && openReview(id), rejectStart: () => openReview(id,'reject'), allReqs: openAllRequests,
-    approve: () => decide(id,true), reject: () => decide(id,false, b.dataset.skip ? '' : ($('#reason')?.value.trim() || '')),
+    approve: () => decide(id, true, '', !!b.closest('.req')), reject: () => decide(id,false, b.dataset.skip ? '' : ($('#reason')?.value.trim() || '')),
     closeDrawer: closeLayers, profile: () => { if (state.role==='hr') go({name:'profile',id,tab:'Vacations'}); },
     tab: () => { state.view.tab = b.dataset.tab; render(); },
     edit: () => openEdit(id), cancelForm, keep: closeLayers,
