@@ -90,6 +90,7 @@ const nourApproved = () => nour().vac.upcoming.some(v => v.d === '21–23');
 const rem = e => 21 - e.vac.used - e.vac.booked;
 
 /* ---------- icons ---------- */
+const GALLERY = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 22H15C20 22 22 20 22 15V9C22 4 20 2 15 2H9C4 2 2 4 2 9V15C2 20 4 22 9 22Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path opacity=".4" d="M11 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z" stroke="currentColor" stroke-width="1.5"/><path opacity=".4" d="M2.67 18.95 7.6 15.64c.79-.53 1.93-.47 2.64.14l.33.29c.78.67 2.04.67 2.82 0l4.16-3.57c.78-.67 2.04-.67 2.82 0L22 13.9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const I = {
   plus:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 3v12M3 9h12"/></svg>',
   arrow:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>',
@@ -345,7 +346,7 @@ function readPhoto(f){
   if (state.view.name !== 'form') return;
   if (!/image\/(png|jpe?g)/.test(f.type)) return toast('Photo not added','Choose a JPG or PNG file.');
   if (f.size > 5 * 1024 * 1024) return toast('Photo too large','Choose a JPG or PNG up to 5 MB.');
-  const rd = new FileReader(); rd.onload = () => { state.view.values.photo = rd.result; state.view.dirty = true; const p = $('#phPrev'); if (p) p.innerHTML = `<img src="${rd.result}" alt="">`; closeLayers(); const ind = $('.factions .note'); if (ind) ind.innerHTML = '<span class="row small muted" style="gap:6px"><i class="dot" style="background:var(--amber)"></i>Unsaved changes</span>'; }; rd.readAsDataURL(f);
+  const rd = new FileReader(); rd.onload = () => { state.view.values.photo = rd.result; state.view.dirty = true; const p = $('#phPrev'); if (p) { p.innerHTML = `<img src="${rd.result}" alt="">`; p.parentElement.classList.add('has'); } closeLayers(); const ind = $('.factions .note'); if (ind) ind.innerHTML = '<span class="row small muted" style="gap:6px"><i class="dot" style="background:var(--amber)"></i>Unsaved changes</span>'; }; rd.readAsDataURL(f);
 }
 
 /* ---------- review drawer (Figma A2, A2b, A2c, A3 · M2, M3) ---------- */
@@ -369,8 +370,8 @@ function openReview(id, mode = 'review'){
         <div class="legend"><span><i class="dot" style="background:var(--ink-2)"></i>Approved time off</span><span><i class="dot" style="background:var(--brand-300)"></i>This request (pending)</span></div></div>`}
     </div>
     <footer>${mode==='reject'
-      ? `<button class="btn tertiary md back" data-act="review" data-id="${r.id}">Back</button><span class="grow"></span><button class="btn secondary md" data-act="reject" data-id="${r.id}" data-skip="1">Skip reason</button><button class="btn danger md" data-act="reject" data-id="${r.id}">Reject request</button>`
-      : `<button class="btn primary md half" data-act="approve" data-id="${r.id}">Approve</button><button class="btn secondary md half" data-act="rejectStart" data-id="${r.id}">Reject</button>`}</footer>`;
+      ? `<button class="btn tertiary md back" data-act="review" data-id="${r.id}">Back</button><span class="grow"></span><button class="btn danger md" data-act="reject" data-id="${r.id}">Reject request</button>`
+      : `<button class="btn secondary md half" data-act="rejectStart" data-id="${r.id}">Reject</button><button class="btn primary md half" data-act="approve" data-id="${r.id}">Approve</button>`}</footer>`;
   showLayer('#drawer');
   setTimeout(() => (mode==='reject' ? $('#reason') : $('#drawer [data-act=approve]'))?.focus(), 320);
 }
@@ -417,7 +418,7 @@ function viewProfile(){
         <div class="act"><button class="btn secondary md" data-act="edit" data-id="${e.id}">Edit profile</button><span class="small muted">${e.updated || 'Last updated by Sara · 5 Dec'}</span></div></div>
       <div class="facts">${[['Department',e.dept],['Level',e.level],['Reports to',e.manager],['Start date',e.start],['Employee ID',e.id]].map(([k,v])=>`<div class="col" style="gap:4px"><span class="over">${k}</span><b>${esc(v)}</b></div>`).join('')}</div>
     </section>
-    <div class="tabbar"><div class="tabs" role="tablist" aria-label="Profile sections">${['Overview','Vacations','Career path'].map(t=>`<button role="tab" aria-selected="${t===tab}" class="tab ${t===tab?'on':''}" data-act="tab" data-tab="${t}">${t}${t==='Vacations'&&pend.length?` <span class="cnt">${pend.length}</span>`:''}</button>`).join('')}</div>
+    <div class="tabbar"><div class="tabs" role="tablist" aria-label="Profile sections">${['Overview','Vacations','Career path'].map(t=>`<button role="tab" aria-selected="${t===tab}" class="tab ${t===tab?'on':''}" data-act="tab" data-tab="${t}">${t}${t==='Vacations'&&pend.length?` <span class="cnt">${String(pend.length).padStart(2,'0')}</span>`:''}</button>`).join('')}</div>
       ${tab==='Vacations'?`<button class="btn tertiary md" data-act="toast" data-msg="Logging time off on behalf of an employee is a Potential Enhancement.">${I.plus} Log time off</button>`:''}</div>`;
   let body = '';
   if (tab === 'Vacations'){
@@ -428,7 +429,7 @@ function viewProfile(){
         <div class="row" style="gap:14px;align-items:flex-start"><div class="date"><b>${r.d}</b><span>${r.m}</span></div><div class="col" style="gap:2px"><b style="font-size:15px">${r.type} leave · ${plural(r.days,'day')}</b><span class="small muted">“${esc(r.reason)}” · Requested ${r.requested}${r.covering?` · Covering: ${r.covering}`:''}</span></div></div>
         ${recCard(r)}
         <div class="row wrap" style="align-items:stretch"><div class="box grow" style="min-width:180px"><span class="over">Balance</span><b>${left} → ${left-r.days} days after approval</b></div><div class="box grow" style="min-width:180px"><span class="over">Team capacity · ${r.team}</span><b>${r.peak||'—'}</b></div></div>
-        <div class="row"><button class="btn primary md" data-act="approve" data-id="${r.id}">Approve</button><button class="btn secondary md" data-act="rejectStart" data-id="${r.id}">Reject</button></div></section>`).join('')}
+        <div class="row need-acts"><button class="btn secondary md" data-act="rejectStart" data-id="${r.id}">Reject</button><button class="btn primary md" data-act="approve" data-id="${r.id}">Approve</button></div></section>`).join('')}
       ${has ? `
       <section class="card o-up" style="gap:4px"><h2 class="t">Upcoming</h2>${e.vac.upcoming.length?e.vac.upcoming.map(vrow).join(''):'<p class="muted" style="padding:12px 0">Nothing booked.</p>'}</section>
       <section class="card o-past" style="gap:4px"><h2 class="t">Past</h2>${e.vac.past.length?e.vac.past.map(vrow).join(''):'<p class="muted" style="padding:12px 0">No past time off.</p>'}</section>`
@@ -465,7 +466,7 @@ function viewProfile(){
 
 /* ---------- add / edit form (Figma B1, B2, B3, C1 · M7) ---------- */
 const FIELDS = [
-  ['Personal info','Legal name, as on official documents.',[['first','First name',1,'text','e.g. Youssef'],['last','Last name',1,'text','e.g. Tarek'],['dob','Date of birth',0,'date','',1]]],
+  ['Personal info','Legal name, as on official documents.',[['first','First name',1,'text','e.g. Youssef'],['last','Last name',1,'text','e.g. Tarek'],['dob','Date of birth',0,'date','']]],
   ['Job info','Where they sit and who they report to.',[['title','Job title',1,'text','e.g. Data Analyst'],['level','Level',1,'select',LEVELS],['dept','Department',1,'select',ALL_DEPTS],['manager','Manager',1,'select',MANAGERS],['start','Start date',1,'date',''],['type','Employment type',0,'select',['Full-time','Part-time','Contract']]]],
   ['Contact','Used for HR notices and emergencies.',[['email','Work email',1,'email','name@orbitsystems.com'],['phone','Phone',1,'tel','+20 1XX XXX XXXX'],['city','City',0,'text','e.g. Cairo']]],
 ];
@@ -485,12 +486,13 @@ function viewForm(){
   };
   const changedJob = e && (val.title !== e.title || val.level !== e.level);
   const errCount = Object.keys(errs).length;
-  const photo = `<div class="photo full"><span class="ph" id="phPrev">${val.photo?`<img src="${val.photo}" alt="">`:e&&PHOTO[e.name]?`<img src="assets/people/${PHOTO[e.name]}.jpg" alt="">`:(val.first||val.last)?ini(`${val.first||''} ${val.last||''}`.trim()||'+'):'+'}</span><div class="col" style="gap:6px"><span style="font-weight:600;font-size:13px">Photo <span class="opt muted">(optional)</span></span><button type="button" class="btn secondary sm" data-act="upload">Upload photo</button><span class="small muted">JPG or PNG, up to 5 MB</span></div></div>`;
+  const hasPic = val.photo || (e && PHOTO[e.name]);
+  const photo = `<div class="photo full ${hasPic?'has':''}"><span class="ph" id="phPrev">${val.photo?`<img src="${val.photo}" alt="">`:e&&PHOTO[e.name]?`<img src="assets/people/${PHOTO[e.name]}.jpg" alt="">`:GALLERY}</span><div class="col grow" style="gap:4px"><span class="pt">Photo <span class="opt">(optional)</span></span><span class="small muted">JPG or PNG, up to 5 MB</span></div><button type="button" class="btn primary sm up" data-act="upload">Upload photo</button></div>`;
   return `<form class="stack fade" id="empForm" novalidate>
     <nav class="crumb" aria-label="Breadcrumb"><button type="button" data-act="home">Employees</button>${I.arrow}${e?`<button type="button" data-act="profile" data-id="${e.id}">${esc(e.name)}</button>${I.arrow}<b>Edit</b>`:'<b>Add employee</b>'}</nav>
     <div><h1 class="h1">${e?`Edit <em>${esc(e.name)}</em>`:'Add employee'}</h1><p class="sub">${e?'Same form as Add employee, pre-filled. Last saved 5 Dec by Sara.':'Create a profile. You can edit any of this later.'}</p></div>
     ${errCount?`<div class="banner" role="alert">${I.warn}<div><b style="color:var(--red-ink)">Fix ${plural(errCount,'field')} to continue</b><div class="small muted">${Object.keys(errs).map(k=>ALLF.find(f=>f[0]===k)[1]).join(' · ')}. Nothing was saved yet.</div></div></div>`:''}
-    ${FIELDS.map(([t,d,fs]) => `<section class="card fsec"><div class="col"><h2 class="t">${t}</h2><p class="small muted">${d}</p></div><div class="fgrid">${t==='Personal info'?photo:''}${fs.slice(0, t==='Job info'?2:fs.length).map(ctrl).join('')}
+    ${FIELDS.map(([t,d,fs]) => `<section class="card fsec"><div class="col"><h2 class="t">${t}</h2><p class="small muted">${d}</p></div><div class="fgrid ${t==='Personal info'?'p3':''}">${fs.slice(0, t==='Job info'?2:fs.length).map(ctrl).join('')}${t==='Personal info'?photo:''}
       ${t==='Job info'&&changedJob?`<div class="promo" role="group" aria-labelledby="promoT"><b id="promoT" style="font-size:15px">Job title and level changed — is this a promotion?</b>
         <label class="radio"><input type="radio" name="promo" value="yes" ${val.promo!=='no'?'checked':''}><span><b>Yes, record it in Career path</b><br><span class="small muted">Adds “${esc(val.title)} (${(val.level||'').split(' · ')[0]}) · Promoted” to ${first(e.name)}’s timeline.</span></span></label>
         ${val.promo!=='no'?`<div class="field"><label for="f_eff">Effective date <span class="rq">*</span></label><span class="dfield"><input id="f_eff" name="eff" value="${esc(val.eff||'1 Jul 2027')}" readonly data-act="datePick" data-k="eff" aria-haspopup="dialog">${FI.cal}</span><span class="help">Matches the earliest promotion review (Jul 2027)</span></div>`:''}
