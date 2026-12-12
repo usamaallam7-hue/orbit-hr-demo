@@ -20,7 +20,7 @@
   <div class="logo"><span id="logoMark"></span><span>Orbit<br>Management System</span></div>
   <div class="top-right">
     <label class="search-top"><input id="globalSearch" placeholder="Search people and more" aria-label="Search people"><span id="sIc"></span></label>
-    <button class="icon-btn" aria-label="Notifications, 10 unread" data-act="toast" data-msg="Notifications are not part of this demo."><span id="bIc"></span><span class="badge">10</span></button>
+    <button class="icon-btn" id="bellBtn" aria-label="Notifications, 10 unread" aria-haspopup="dialog" data-act="notifs"><span id="bIc"></span><span class="badge">10</span></button>
     <div class="me-wrap">
       <button class="me" id="meBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="meMenu"></button>
       <div class="me-menu" id="meMenu" role="menu" aria-label="Switch view"></div>
@@ -35,6 +35,7 @@
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle"></aside>
 <div class="dialog" id="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlgTitle"></div>
+<div class="pop" id="pop" role="dialog" aria-modal="false"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="photoInput" accept="image/png,image/jpeg" hidden>
 

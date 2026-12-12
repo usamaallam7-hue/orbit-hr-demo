@@ -497,3 +497,62 @@ textarea.ta:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-100
   .cap>div{padding:8px}
 }
 @media (max-width:380px){ .logo span{font-size:13px} .kpi .n{font-size:34px;line-height:36px} }
+
+/* ===== Overlays & Popups (Figma "Overlays & Popups · Standalone") ===== */
+.filter.fbtn{gap:10px;padding:0 14px 0 16px;font-weight:500;color:var(--ink);white-space:nowrap}
+.filter.fbtn svg{position:static;color:var(--ink-5)}
+.filter.fbtn:hover{border-color:var(--line-3)}
+.pager button:disabled{opacity:.4;cursor:default}
+.gapdots{width:20px;text-align:center;color:var(--ink-5)}
+.pop{position:fixed;z-index:65;display:none;background:#fff;border-radius:20px;box-shadow:0 12px 32px rgba(15,23,41,.14);padding:20px;max-width:calc(100vw - 24px)}
+.pop.show{display:block;animation:fade .16s ease}
+.scrim.light{background:rgba(21,21,21,.4)}
+/* calendar (Date picker / Date range picker) */
+.cal{width:324px;display:flex;flex-direction:column;gap:12px}
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cal-title{display:flex;gap:2px}
+.cal-title select{appearance:none;border:0;background:none;font-size:18px;font-weight:700;color:var(--ink);cursor:pointer;padding:2px 4px;border-radius:8px}
+.cal-title select:hover{background:var(--soft)}
+.cal-nav{width:32px;height:32px;border-radius:10px;font-size:20px;line-height:1;color:var(--ink-3)}
+.cal-nav:hover{background:var(--soft)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px 2px;text-align:center}
+.cal-grid .dow{font-size:12px;color:var(--ink-5);padding:6px 0}
+.cal-grid button{height:40px;border-radius:10px;font-size:14px;color:var(--ink-2)}
+.cal-grid button:hover{background:var(--brand-50)}
+.cal-grid button.today{font-weight:700}
+.cal-grid button.inr{background:var(--brand-50);color:var(--brand-600)}
+.cal-grid button.sel{background:var(--brand-600);color:#fff;font-weight:700}
+.cal-foot{display:flex;align-items:center;gap:8px;padding-top:4px}
+.cal-foot .btn:disabled{opacity:.5;cursor:default}
+/* filters */
+.filters{width:680px;max-width:100%;display:flex;flex-direction:column;gap:16px}
+.flabel{font-size:14px;font-weight:600;color:var(--ink-2)}
+.fchips-row{display:flex;flex-wrap:wrap;gap:8px}
+.fchip{height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line-2);font-size:14px;color:var(--ink-2);background:#fff}
+.fchip:hover{border-color:var(--line-3)}
+.fchip.on{background:var(--brand-600);border-color:var(--brand-600);color:#fff;font-weight:600}
+/* notifications */
+.notifs{width:380px;max-width:100%;display:flex;flex-direction:column;gap:12px}
+.nlist{display:flex;flex-direction:column;gap:4px;max-height:min(420px,60vh);overflow:auto}
+.nitem{display:flex;align-items:center;gap:12px;padding:10px 12px 10px 10px;border-radius:14px;text-align:left;font-size:13px;line-height:18px;color:var(--ink-2)}
+.nitem b{color:var(--ink)}
+.nitem .av{width:36px;height:36px}
+.nitem.un{background:var(--brand-50)}
+.nitem:hover{background:var(--brand-100)}
+.nitem:disabled{opacity:.6;cursor:default}
+.ndot{width:8px;height:8px;border-radius:50%;background:var(--brand);flex:none}
+/* upload photo */
+.drop{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:28px 16px;border:1.5px dashed var(--line-3);border-radius:16px;background:var(--soft);cursor:pointer}
+.drop.over,.drop:hover{border-color:var(--brand);background:var(--brand-50)}
+.drop b{font-size:14px;font-weight:600;color:var(--ink-2)}
+.drop-ic{width:56px;height:56px;border-radius:50%;background:var(--brand-50);color:var(--brand);display:grid;place-items:center;font-size:24px}
+/* date fields */
+.dfield{position:relative;display:block}
+.dfield input{cursor:pointer;padding-right:48px}
+.dfield svg{position:absolute;right:18px;top:50%;transform:translateY(-50%);color:var(--ink-5);pointer-events:none}
+@media (max-width:640px){
+  .pop.sheet{left:0!important;right:0;bottom:0;top:auto!important;max-width:none;border-radius:24px 24px 0 0;padding:24px 16px 20px;max-height:88vh;overflow:auto}
+  .pop.sheet::before{content:"";position:absolute;top:8px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:#D4D4D4}
+  .pop.sheet .cal,.pop.sheet .filters,.pop.sheet .notifs{width:100%}
+  .toolbar .filter.fbtn{flex:1;justify-content:space-between}
+}

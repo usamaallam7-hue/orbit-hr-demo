@@ -50,8 +50,35 @@ const state = {
   ],
   mariam: {state:'needs', note:''}, // needs → sent
   total: 186, pendingTotal: 12,
-  view: {name:'dashboard'}, q:'', fDept:'All', fStatus:'All', undo:null,
+  view: {name:'dashboard'}, q:'', fDept:'All', fStatus:'All', page:1, undo:null,
+  range:[new Date(2026,11,10), new Date(2026,11,12)], leadDate:new Date(2026,11,10), unread:10,
 };
+/* the other 178 employees: deterministic fake data so search, filters and pages work on all 186 */
+(function fillDirectory(){
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; const pick = a => a[Math.floor(rnd() * a.length)];
+  const F = ['Ahmed','Mohamed','Youssef','Omar','Karim','Mostafa','Hassan','Ali','Tarek','Khaled','Amr','Hossam','Sherif','Ziad','Adham','Bassel','Fady','Mina','Nader','Ramy','Salma','Mona','Nada','Heba','Dina','Reem','Farah','Habiba','Nourhan','Aya','Lina','Malak','Rana','Sara','Yara','Engy','Marwa','Shereen','Hagar','Jana'];
+  const L = ['Adel','Saeed','Fouad','Mahmoud','Ibrahim','Nabil','Samir','Hamdy','Gamal','Lotfy','Ezzat','Zaki','Shawky','Hegazy','Ragab','Fathy','Sabry','Kamel','Ashraf','Wagdy','Hosny','Naguib','Abdelaziz','Salem','Morsy','Aziz','Tawfik','Rashad','Halim','Mansour'];
+  const T = {Engineering:['Backend Engineer','Frontend Engineer','Mobile Engineer','QA Engineer','DevOps Engineer','Data Engineer','Engineering Manager'],Operations:['Operations Specialist','Logistics Coordinator','Operations Analyst','Facilities Lead'],Sales:['Sales Executive','Account Manager','Sales Lead','Business Developer'],Marketing:['Content Writer','Growth Marketer','Brand Designer','Marketing Lead'],'Product & Design':['Product Designer','Product Manager','UX Researcher'],'Customer Support':['Support Agent','Support Lead','Onboarding Specialist'],'HR & Finance':['Accountant','HR Specialist','Recruiter','Payroll Officer']};
+  const PLAN = [['Engineering',69,2],['Operations',39,1],['Sales',26,0],['Marketing',20,1],['Product & Design',8,0],['Customer Support',9,1],['HR & Finance',7,0]]; // dept, count, on vacation today
+  const M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const used = new Set(state.employees.map(e => e.name)); let id = 200, decHires = 18, onLeave = 3;
+  const rows = [];
+  for (const [dept, n, vac] of PLAN) for (let i = 0; i < n; i++) {
+    let name; do { name = pick(F) + ' ' + pick(L); } while (used.has(name)); used.add(name);
+    const year = decHires > 0 && rnd() < .14 ? 2026 : 2017 + Math.floor(rnd() * 9);
+    const dec = year === 2026 && decHires-- > 0;
+    const start = dec ? `${1 + Math.floor(rnd() * 9)} Dec 2026` : `${1 + Math.floor(rnd() * 27)} ${pick(M)} ${year}`;
+    const status = i < vac ? 'On vacation' : (onLeave > 0 && rnd() < .03 ? (onLeave--, 'On leave') : 'Active');
+    const title = pick(T[dept]); const lv = Math.min(5, Math.max(0, 2026 - year > 6 ? 3 + Math.floor(rnd()*2) : Math.floor(rnd() * 3) + 1));
+    const handle = name.toLowerCase().replace(/ /g, '.');
+    rows.push(emp({id:`EMP-0${id++}`, name, email:`${handle}@orbitsystems.com`, title, dept, status, start, level:LEVELS[lv], manager: dept==='Engineering' ? 'Karim Mansour' : dept==='Sales' ? 'Laila Mahmoud' : 'Mostafa Kamel',
+      phone:`+20 1${Math.floor(rnd()*3)} ${100+Math.floor(rnd()*899)} ${1000+Math.floor(rnd()*8999)}`, tags: dec ? ['New'] : [],
+      vac:{used:Math.floor(rnd()*12), booked:0, upcoming:[], past:[]}, career:[{t:`${title} (${LEVELS[lv].split(' · ')[0]})`, d:`${start} · Current`, k:'Joined', st:'now'}]}));
+  }
+  rows.sort((a, b) => a.name.localeCompare(b.name));
+  state.employees.push(...rows);
+})();
+const PER_PAGE = 8;
 const DAYS = [['Thu','10'],['Fri','11'],['Mon','14'],['Tue','15'],['Wed','16'],['Thu','17'],['Fri','18'],['Mon','21'],['Tue','22'],['Wed','23'],['Thu','24']];
 const daysOf = w => /Today/.test(w) ? 0 : /Tomorrow/.test(w) ? 1 : +((w.match(/(\d+) days?/) || [])[1] || 99);
 const urg = w => { const d = daysOf(w); return d <= 2 ? 'u-now' : d <= 14 ? 'u-soon' : 'u-later'; };
@@ -164,7 +191,7 @@ function viewDashboard(){
     <div class="head">
       <div class="hello"><h1>Good morning <em>Sara!</em></h1><p>${state.pendingTotal} time-off requests need your review · ${TODAY}</p></div>
       <div class="head-actions">
-        <button class="date-btn" data-act="toast" data-msg="The date range picker is shown in the Figma file (Overlays & Popups).">${FI.cal}<span>10 Dec 2026 <em>To 12 Dec 2026</em></span>${FI.circDown}</button>
+        <button class="date-btn" data-act="range" aria-haspopup="dialog">${FI.cal}<span>${fmt(state.range[0])}${state.range[1]&&+state.range[1]!==+state.range[0]?` <em>To ${fmt(state.range[1])}</em>`:''}</span>${FI.circDown}</button>
         <button class="btn primary add" data-act="add">Add employee</button>
       </div>
     </div>
@@ -189,16 +216,16 @@ function viewDashboard(){
       <div class="toolbar">
         <h2>Employees <span class="brand">(${filtersOn ? `${list.length} of ${state.total}` : state.total})</span></h2>
         <label class="pill-in"><input id="q" value="${esc(state.q)}" placeholder="Search by name, job title or ID" aria-label="Search employees">${FI.search18}</label>
-        <label class="filter"><select id="fDept" aria-label="Department filter"><option value="All">Department: All</option>${ALL_DEPTS.map(d=>`<option ${state.fDept===d?'selected':''} value="${d}">Department: ${d}</option>`).join('')}</select>${FI.down18}</label>
-        <label class="filter"><select id="fStatus" aria-label="Status filter"><option value="All">Status: All</option>${['Active','On vacation','On leave'].map(s=>`<option ${state.fStatus===s?'selected':''} value="${s}">Status: ${s}</option>`).join('')}</select>${FI.down18}</label>
+        <button class="filter fbtn" data-act="filters" aria-haspopup="dialog">Department: ${state.fDept}${FI.down18}</button>
+        <button class="filter fbtn" data-act="filters" aria-haspopup="dialog">Status: ${state.fStatus}${FI.down18}</button>
       </div>
       ${state.fDept!=='All'||state.fStatus!=='All' ? `<div class="fchips">Filtered by ${state.fDept!=='All'?chipF('fDept','Department: '+state.fDept):''}${state.fStatus!=='All'?chipF('fStatus','Status: '+state.fStatus):''}<button class="clr" data-act="clear">Clear all</button></div>` : ''}
       ${list.length ? `
       <table class="table"><colgroup><col class="c-emp"><col class="c-title"><col class="c-dept"><col class="c-st"><col class="c-start"><col class="c-more"></colgroup>
         <thead><tr><th>Employee</th><th class="h-title">Job title</th><th>Department</th><th>Status</th><th class="h-start">Start date</th><th><span class="sr">Actions</span></th></tr></thead><tbody>
-        ${list.map(e => `<tr class="click" data-act="profile" data-id="${e.id}" tabindex="0" aria-label="Open ${esc(e.name)}’s profile"><td class="c1"><div class="emp">${av(e.name)}<div class="nm"><b>${esc(e.name)}</b><span>${esc(e.email)}</span></div></div></td><td class="c2 h-title">${esc(e.title)}</td><td class="c3 m">${e.dept}</td><td class="c4">${statusChip(e.status)}</td><td class="c5 m h-start">${e.start}</td><td class="c6 mo">${FI.more}</td></tr>`).join('')}
+        ${pageOf(list).map(e => `<tr class="click" data-act="profile" data-id="${e.id}" tabindex="0" aria-label="Open ${esc(e.name)}’s profile"><td class="c1"><div class="emp">${av(e.name)}<div class="nm"><b>${esc(e.name)}</b><span>${esc(e.email)}</span></div></div></td><td class="c2 h-title">${esc(e.title)}</td><td class="c3 m">${e.dept}</td><td class="c4">${statusChip(e.status)}</td><td class="c5 m h-start">${e.start}</td><td class="c6 mo">${FI.more}</td></tr>`).join('')}
       </tbody></table>
-      <div class="foot"><span>Showing 1–${list.length} of ${filtersOn ? list.length : state.total} employees</span>${filtersOn?'':`<div class="pager" aria-label="Pages"><button aria-label="Previous page">${FI.prev}</button><button class="on" aria-current="page">1</button><button>2</button><button>3</button><button aria-hidden="true" tabindex="-1">…</button><button>24</button><button aria-label="Next page">${FI.next}</button></div>`}</div>`
+      ${pager(list)}`
       : `<div class="empty"><img src="assets/empty-search.png" alt=""><h3 class="h3">No employees match${state.q?` “${esc(state.q)}”`:' these filters'}</h3><p class="muted">Check the spelling, or clear the filters to see everyone.</p><div class="row wrap" style="justify-content:center;margin-top:8px"><button class="btn secondary md" data-act="clear">Clear filters</button><button class="btn tertiary md" data-act="add">${I.plus} Add employee</button></div></div>`}
     </section>
   </div>`;
@@ -219,6 +246,101 @@ function drawLine(){
   </svg>`;
 }
 let rz; window.addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(drawLine); });
+
+function pageOf(list){ const pages = Math.max(1, Math.ceil(list.length / PER_PAGE)); if (state.page > pages) state.page = pages; return list.slice((state.page - 1) * PER_PAGE, state.page * PER_PAGE); }
+function pager(list){
+  const pages = Math.ceil(list.length / PER_PAGE), p = state.page;
+  const a = (p - 1) * PER_PAGE + 1, b = Math.min(list.length, p * PER_PAGE);
+  let nums = [1, p - 1, p, p + 1, pages].filter(n => n >= 1 && n <= pages); if (p <= 3) nums.push(2, 3); if (p >= pages - 2) nums.push(pages - 1, pages - 2);
+  nums = [...new Set(nums)].filter(n => n >= 1 && n <= pages).sort((x, y) => x - y);
+  let html = '', last = 0; for (const n of nums){ if (n - last > 1) html += `<span class="gapdots" aria-hidden="true">…</span>`; html += `<button class="${n===p?'on':''}" data-act="page" data-p="${n}" ${n===p?'aria-current="page"':''} aria-label="Page ${n}">${n}</button>`; last = n; }
+  return `<div class="foot"><span>Showing ${a}–${b} of ${list.length} employees</span>${pages > 1 ? `<div class="pager" aria-label="Pages"><button data-act="page" data-p="${p-1}" ${p===1?'disabled':''} aria-label="Previous page">${FI.prev}</button>${html}<button data-act="page" data-p="${p+1}" ${p===pages?'disabled':''} aria-label="Next page">${FI.next}</button></div>` : ''}</div>`;
+}
+
+/* ---------- popovers: date pickers, filters, notifications (Figma "Overlays & Popups") ---------- */
+const fmt = d => d.toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'});
+const parseD = s => { const d = new Date(s + ' 12:00'); return isNaN(d) ? null : d; };
+const sameD = (a, b) => a && b && a.toDateString() === b.toDateString();
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const PK = {}; // picker state
+const isPhone = () => matchMedia('(max-width:640px)').matches;
+function openPop(anchor, html, {align='right', label='Dialog', sheet=true} = {}){
+  const p = $('#pop'); p.innerHTML = html; p.setAttribute('aria-label', label);
+  p.className = 'pop show' + (isPhone() && sheet ? ' sheet' : '');
+  if (isPhone() && sheet){ p.style.cssText = ''; $('#scrim').classList.add('show','light'); }
+  else {
+    const r = anchor.getBoundingClientRect(); const w = p.offsetWidth, h = p.offsetHeight;
+    let x = align === 'right' ? r.right - w : r.left; x = Math.max(12, Math.min(x, innerWidth - w - 12));
+    let y = r.bottom + 8; if (y + h > innerHeight - 12) y = Math.max(12, r.top - h - 8);
+    p.style.cssText = `left:${x}px;top:${y}px`;
+  }
+  PK.anchor = anchor; setTimeout(() => p.querySelector('[data-focus]')?.focus(), 30);
+}
+function closePop(){ const p = $('#pop'); if (!p.classList.contains('show')) return; p.className = 'pop'; $('#scrim').classList.remove('light'); if (!$('#drawer').classList.contains('show') && !$('#dialog').classList.contains('show') && !$('.side').classList.contains('open')) $('#scrim').classList.remove('show'); PK.anchor?.focus?.(); }
+function calHTML(){
+  const {y, m, mode, a, b} = PK; const first = new Date(y, m, 1); const lead = (first.getDay() + 6) % 7; const days = new Date(y, m + 1, 0).getDate();
+  const years = []; for (let i = 1950; i <= 2030; i++) years.push(i);
+  let cells = ''; for (let i = 0; i < lead; i++) cells += '<span></span>';
+  for (let d = 1; d <= days; d++){ const dt = new Date(y, m, d); const sel = sameD(dt, a) || sameD(dt, b); const inr = mode==='range' && a && b && dt > a && dt < b;
+    cells += `<button class="${sel?'sel':''} ${inr?'inr':''} ${sameD(dt,new Date(2026,11,10))?'today':''}" data-act="pickDay" data-d="${d}" aria-label="${fmt(dt)}" ${sel?'aria-pressed="true"':''}>${d}</button>`; }
+  const summary = mode==='range' ? (a ? `${a.getDate()}${b && !sameD(a,b) ? ' – ' + fmt(b) : ' ' + fmt(a).slice(String(a.getDate()).length + 1)}` : 'Pick a start date') : (a ? a.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}) : 'Pick a date');
+  return `<div class="cal-head"><div class="cal-title"><select id="calM" aria-label="Month">${MONTHS.map((n,i)=>`<option value="${i}" ${i===m?'selected':''}>${n}</option>`).join('')}</select><select id="calY" aria-label="Year">${years.map(v=>`<option ${v===y?'selected':''}>${v}</option>`).join('')}</select></div>
+    <div class="row" style="gap:4px"><button class="cal-nav" data-act="calNav" data-dir="-1" aria-label="Previous month">‹</button><button class="cal-nav" data-act="calNav" data-dir="1" aria-label="Next month">›</button></div></div>
+    <div class="cal-grid">${['Mo','Tu','We','Th','Fr','Sa','Su'].map(d=>`<span class="dow">${d}</span>`).join('')}${cells}</div>
+    <div class="cal-foot"><span class="small" style="color:var(--ink-3)">${summary}</span><span class="grow"></span><button class="btn secondary md" data-act="popClose">Cancel</button><button class="btn primary md" data-act="pickApply" ${a?'':'disabled'}>Apply</button></div>`;
+}
+function openCal(anchor, opts){ Object.assign(PK, opts); const base = PK.a || new Date(2026, 11, 10); PK.y = base.getFullYear(); PK.m = base.getMonth(); openPop(anchor, `<div class="cal" role="dialog" aria-label="${PK.mode==='range'?'Choose a date range':'Choose a date'}">${calHTML()}</div>`, {align: opts.align || 'right', label:'Date picker'}); }
+function refreshCal(){ const c = $('#pop .cal'); if (c) c.innerHTML = calHTML(); }
+function pickDay(d){
+  const dt = new Date(PK.y, PK.m, d);
+  if (PK.mode === 'range'){ if (!PK.a || PK.b){ PK.a = dt; PK.b = null; } else if (dt < PK.a){ PK.b = PK.a; PK.a = dt; } else PK.b = dt; }
+  else PK.a = dt;
+  refreshCal();
+}
+function applyPick(){
+  if (PK.mode === 'range'){ state.range = [PK.a, PK.b || PK.a]; closePop(); render(); toast('Date range updated', `Showing ${fmt(state.range[0])}${sameD(state.range[0],state.range[1])?'':' to '+fmt(state.range[1])}.`); return; }
+  if (PK.target === 'lead'){ state.leadDate = PK.a; closePop(); render(); return; }
+  const inp = $('#f_' + PK.target); if (inp){ inp.value = fmt(PK.a); closePop(); inp.dispatchEvent(new Event('input', {bubbles:true})); $('#f_' + PK.target)?.focus(); }
+}
+const STATUS_OPTS = ['All','Active','On vacation','On leave'];
+function filtersHTML(){
+  const chip = (k, v) => `<button class="fchip ${PK[k]===v?'on':''}" data-act="fchip" data-k="${k}" data-v="${v}" aria-pressed="${PK[k]===v}">${v}</button>`;
+  const n = state.employees.filter(e => (PK.dept==='All'||e.dept===PK.dept) && (PK.st==='All'||e.status===PK.st) && (!state.q || [e.name,e.title,e.id,e.email].some(v=>v.toLowerCase().includes(state.q.trim().toLowerCase())))).length;
+  return `<div class="filters" role="dialog" aria-label="Filters"><div class="row between"><h2 class="h4" style="font-size:18px">Filters</h2><button class="see" data-act="fReset" style="font-size:14px">Reset</button></div>
+    <div class="col" style="gap:10px"><b class="flabel">Department</b><div class="fchips-row">${['All',...ALL_DEPTS].map(v=>chip('dept',v)).join('')}</div></div>
+    <div class="col" style="gap:10px"><b class="flabel">Status</b><div class="fchips-row">${STATUS_OPTS.map(v=>chip('st',v)).join('')}</div></div>
+    <button class="btn primary" data-act="fApply" data-focus>Show ${n} result${n===1?'':'s'}</button></div>`;
+}
+const NOTIFS = [
+  {who:'Nour Hassan', rest:' requested annual leave · 21–23 Dec', meta:'Karim: Not recommended · 2h ago', req:'r2'},
+  {who:'Hana Fawzy', rest:' requested sick leave · 11 Dec', meta:'Starts tomorrow · 4h ago', req:'r1'},
+  {who:'Laila Mahmoud', rest:' recommended Ahmed Usama’s leave', meta:'21–23 Dec · Yesterday', req:'r4', av:'Ahmed Usama'},
+  {who:'Omar Farouk', rest:' requested annual leave · 28–31 Dec', meta:'Awaiting Laila’s review · 5 Dec', req:'r3'},
+  {who:'Mariam Fathy', rest:' joined Engineering as QA Engineer', meta:'New employee · 1 Dec', emp:'EMP-0139', read:true},
+];
+function notifHTML(){
+  const unread = state.unread;
+  return `<div class="notifs" role="dialog" aria-label="Notifications"><div class="row between"><div class="col" style="gap:2px"><h2 class="h4" style="font-size:18px">Notifications</h2><span class="small muted">${unread ? unread + ' unread' : 'All caught up'}</span></div>${unread?'<button class="see" data-act="markRead" style="font-size:13px">Mark all as read</button>':''}</div>
+    <div class="nlist">${NOTIFS.map((n,i) => { const un = unread && !n.read; const live = !n.req || state.requests.some(r => r.id === n.req);
+      return `<button class="nitem ${un?'un':''}" data-act="notif" data-i="${i}" ${live?'':'disabled'}>${av(n.av||n.who)}<span class="grow col" style="gap:2px"><span><b>${n.who}</b>${n.rest}</span><span class="small muted">${live?n.meta:'Decided · no action needed'}</span></span>${un?'<i class="ndot" aria-label="Unread"></i>':''}</button>`; }).join('')}</div>
+    <button class="btn secondary" data-act="notifAll" data-focus>See all requests</button></div>`;
+}
+function openUpload(){
+  $('#dialog').innerHTML = `<h2 class="h3" id="dlgTitle">Upload photo</h2>
+    <label class="drop" id="dropZone" tabindex="0"><span class="drop-ic">+</span><b>Drag a photo here, or choose one from your device</b><span class="small muted">JPG or PNG. A square photo looks best.</span></label>
+    <div class="row" style="justify-content:flex-end;margin-top:4px"><button class="btn secondary md" data-act="keep">Cancel</button><button class="btn primary md" data-act="choosePhoto">Choose photo</button></div>`;
+  showLayer('#dialog');
+  const z = $('#dropZone');
+  z.onclick = () => $('#photoInput').click(); z.onkeydown = e => { if (e.key==='Enter'||e.key===' '){ e.preventDefault(); $('#photoInput').click(); } };
+  z.ondragover = e => { e.preventDefault(); z.classList.add('over'); }; z.ondragleave = () => z.classList.remove('over');
+  z.ondrop = e => { e.preventDefault(); z.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) readPhoto(f); };
+}
+function readPhoto(f){
+  if (state.view.name !== 'form') return;
+  if (!/image\/(png|jpe?g)/.test(f.type)) return toast('Photo not added','Choose a JPG or PNG file.');
+  if (f.size > 5 * 1024 * 1024) return toast('Photo too large','Choose a JPG or PNG up to 5 MB.');
+  const rd = new FileReader(); rd.onload = () => { state.view.values.photo = rd.result; state.view.dirty = true; const p = $('#phPrev'); if (p) p.innerHTML = `<img src="${rd.result}" alt="">`; closeLayers(); const ind = $('.factions .note'); if (ind) ind.innerHTML = '<span class="row small muted" style="gap:6px"><i class="dot" style="background:var(--amber)"></i>Unsaved changes</span>'; }; rd.readAsDataURL(f);
+}
 
 /* ---------- review drawer (Figma A2, A2b, A2c, A3 · M2, M3) ---------- */
 function openReview(id, mode = 'review'){
@@ -350,14 +472,14 @@ function viewForm(){
     const value = val[k] ?? ''; const was = e && (k==='title'||k==='level') && value !== e[k] ? e[k] : '';
     let input;
     if (type === 'select') input = `<select id="f_${k}" name="${k}" ${req?'required aria-required="true"':''} aria-describedby="h_${k}"><option value="">Select ${l.toLowerCase()}</option>${opt.map(o=>`<option ${o===value?'selected':''}>${o}</option>`).join('')}</select>`;
-    else if (type === 'date') input = `<input id="f_${k}" name="${k}" type="date" value="${toISO(value)}" ${req?'required aria-required="true"':''} aria-describedby="h_${k}">`;
+    else if (type === 'date') input = `<span class="dfield"><input id="f_${k}" name="${k}" value="${esc(value)}" placeholder="DD MMM YYYY" readonly data-act="datePick" data-k="${k}" ${req?'required aria-required="true"':''} aria-describedby="h_${k}" aria-haspopup="dialog">${FI.cal}</span>`;
     else input = `<input id="f_${k}" name="${k}" type="${type}" value="${esc(value)}" placeholder="${opt}" ${req?'required aria-required="true"':''} ${k==='email'?'autocomplete="email"':''} aria-describedby="h_${k}">`;
     const help = errs[k] || (was ? `Was: ${was}` : k==='manager' ? 'Gives recommendations on vacation requests' : '');
     return `<div class="field ${errs[k]?'err':''} ${was?'chg':''} ${full?'full':''}"><label for="f_${k}">${l}${req?' <span class="rq">*</span>':' <span class="opt">(optional)</span>'}</label>${input}<span class="help" id="h_${k}">${errs[k]?'⚠ ':''}${esc(help)}</span></div>`;
   };
   const changedJob = e && (val.title !== e.title || val.level !== e.level);
   const errCount = Object.keys(errs).length;
-  const photo = `<div class="photo full"><span class="ph" id="phPrev">${val.photo?`<img src="${val.photo}" alt="">`:e&&PHOTO[e.name]?`<img src="assets/people/${PHOTO[e.name]}.jpg" alt="">`:(val.first||val.last)?ini(`${val.first||''} ${val.last||''}`.trim()||'+'):'+'}</span><div class="col" style="gap:6px"><span style="font-weight:600;font-size:13px">Photo <span class="opt muted">(optional)</span></span><button type="button" class="btn secondary sm" data-act="photo">Upload photo</button><span class="small muted">JPG or PNG, up to 5 MB</span></div></div>`;
+  const photo = `<div class="photo full"><span class="ph" id="phPrev">${val.photo?`<img src="${val.photo}" alt="">`:e&&PHOTO[e.name]?`<img src="assets/people/${PHOTO[e.name]}.jpg" alt="">`:(val.first||val.last)?ini(`${val.first||''} ${val.last||''}`.trim()||'+'):'+'}</span><div class="col" style="gap:6px"><span style="font-weight:600;font-size:13px">Photo <span class="opt muted">(optional)</span></span><button type="button" class="btn secondary sm" data-act="upload">Upload photo</button><span class="small muted">JPG or PNG, up to 5 MB</span></div></div>`;
   return `<form class="stack fade" id="empForm" novalidate>
     <nav class="crumb" aria-label="Breadcrumb"><button type="button" data-act="home">Employees</button>${I.arrow}${e?`<button type="button" data-act="profile" data-id="${e.id}">${esc(e.name)}</button>${I.arrow}<b>Edit</b>`:'<b>Add employee</b>'}</nav>
     <div><h1 class="h1">${e?`Edit <em>${esc(e.name)}</em>`:'Add employee'}</h1><p class="sub">${e?'Same form as Add employee, pre-filled. Last saved 5 Dec by Sara.':'Create a profile. You can edit any of this later.'}</p></div>
@@ -365,7 +487,7 @@ function viewForm(){
     ${FIELDS.map(([t,d,fs]) => `<section class="card fsec"><div class="col"><h2 class="t">${t}</h2><p class="small muted">${d}</p></div><div class="fgrid">${t==='Personal info'?photo:''}${fs.slice(0, t==='Job info'?2:fs.length).map(ctrl).join('')}
       ${t==='Job info'&&changedJob?`<div class="promo" role="group" aria-labelledby="promoT"><b id="promoT" style="font-size:15px">Job title and level changed — is this a promotion?</b>
         <label class="radio"><input type="radio" name="promo" value="yes" ${val.promo!=='no'?'checked':''}><span><b>Yes, record it in Career path</b><br><span class="small muted">Adds “${esc(val.title)} (${(val.level||'').split(' · ')[0]}) · Promoted” to ${first(e.name)}’s timeline.</span></span></label>
-        ${val.promo!=='no'?`<div class="field"><label for="f_eff">Effective date <span class="rq">*</span></label><input id="f_eff" name="eff" type="date" value="${toISO(val.eff||'1 Jul 2027')}"><span class="help">Matches the earliest promotion review (Jul 2027)</span></div>`:''}
+        ${val.promo!=='no'?`<div class="field"><label for="f_eff">Effective date <span class="rq">*</span></label><span class="dfield"><input id="f_eff" name="eff" value="${esc(val.eff||'1 Jul 2027')}" readonly data-act="datePick" data-k="eff" aria-haspopup="dialog">${FI.cal}</span><span class="help">Matches the earliest promotion review (Jul 2027)</span></div>`:''}
         <label class="radio"><input type="radio" name="promo" value="no" ${val.promo==='no'?'checked':''}><span><b>No, fixing a mistake</b><br><span class="small muted">Updates the profile only. Career path is not changed.</span></span></label></div>`:''}
       ${t==='Job info'?fs.slice(2).map(ctrl).join(''):''}</div></section>`).join('')}
     <div class="factions"><span class="note">${v.dirty?'<span class="row small muted" style="gap:6px"><i class="dot" style="background:var(--amber)"></i>Unsaved changes</span>':'<span class="small muted">Fields marked * are required.</span>'}</span><span class="grow"></span>
@@ -374,7 +496,7 @@ function viewForm(){
 }
 function readForm(){
   const f = $('#empForm'); if (!f) return; const v = state.view.values;
-  for (const el of f.elements){ if (!el.name) continue; if (el.type === 'radio'){ if (el.checked) v[el.name] = el.value; continue; } v[el.name] = el.type === 'date' ? fromISO(el.value) : el.value.trim(); }
+  for (const el of f.elements){ if (!el.name) continue; if (el.type === 'radio'){ if (el.checked) v[el.name] = el.value; continue; } v[el.name] = el.value.trim(); }
 }
 function validate(v){
   const e = {};
@@ -432,7 +554,7 @@ function viewLead(){
   return `<div class="dash fade">
     <div class="head">
       <div class="hello"><h1>Good morning <em>Karim!</em></h1><p>Your team · 9 people · ${ok?3:2} off on 22 Dec · ${TODAY}</p></div>
-      <div class="head-actions"><span class="date-btn">${FI.cal}<span>10 Dec 2026</span>${FI.circDown}</span></div>
+      <div class="head-actions"><button class="date-btn" data-act="leadDate" aria-haspopup="dialog">${FI.cal}<span>${fmt(state.leadDate)}</span>${FI.circDown}</button></div>
     </div>
     <section class="kpis" aria-label="Team summary">
       ${kpi('hero','My team',9,'Engineering · Cairo')}
@@ -491,6 +613,7 @@ $('#toast').addEventListener('mouseleave', () => { tTimer = setTimeout(() => $('
 /* ---------- render + events ---------- */
 function render(){
   renderMe(); renderNav();
+  const bd = $('#bellBtn .badge'); if (bd){ bd.textContent = state.unread; bd.hidden = !state.unread; $('#bellBtn').setAttribute('aria-label', `Notifications, ${state.unread} unread`); }
   const v = state.view.name;
   if (state.role === 'lead' && v === 'dashboard') $('#app').innerHTML = viewLead();
   else $('#app').innerHTML = v === 'dashboard' ? viewDashboard() : v === 'profile' ? viewProfile() : viewForm();
@@ -502,6 +625,7 @@ function render(){
 function toggleMenu(open){ const m = $('#meMenu'); const o = open ?? !m.classList.contains('show'); m.classList.toggle('show', o); $('#meBtn').setAttribute('aria-expanded', String(o)); }
 document.addEventListener('click', ev => {
   if (!ev.target.closest('.me-wrap')) toggleMenu(false);
+  if (!ev.target.closest('#pop') && !ev.target.closest('[data-act=range],[data-act=leadDate],[data-act=datePick],[data-act=filters],[data-act=notifs]')) closePop();
   if (ev.target.closest('#meBtn')){ toggleMenu(); return; }
   if (ev.target.closest('#menuBtn')){ $('.side').classList.add('open'); $('#scrim').classList.add('show'); $('#menuBtn').setAttribute('aria-expanded','true'); return; }
   const b = ev.target.closest('[data-act],[data-nav]'); if (!b) return;
@@ -522,29 +646,39 @@ document.addEventListener('click', ev => {
     tab: () => { state.view.tab = b.dataset.tab; render(); },
     edit: () => openEdit(id), cancelForm, keep: closeLayers,
     discard: () => { closeLayers(); state.view.id ? go({name:'profile',id:state.view.id}) : go({name:'dashboard'}); },
-    clear: () => { state.q=''; state.fDept='All'; state.fStatus='All'; const g=$('#globalSearch'); if(g) g.value=''; render(); },
-    clearOne: () => { state[b.dataset.k] = 'All'; render(); },
-    photo: () => $('#photoInput').click(),
+    clear: () => { state.q=''; state.fDept='All'; state.fStatus='All'; state.page=1; const g=$('#globalSearch'); if(g) g.value=''; render(); },
+    clearOne: () => { state[b.dataset.k] = 'All'; state.page = 1; render(); },
     role: () => { state.role = b.dataset.role; toggleMenu(false); go({name:'dashboard'}); toast(`Viewing as ${ME[state.role].name}`, state.role==='lead' ? 'Team Lead view: who is off, and requests waiting for a recommendation.' : 'HR view: the full dashboard.'); },
     leadRec: () => leadRecommend(b.dataset.v),
     leadUndo: () => { state.mariam = {state:'needs', note:state.mariam.note}; state.requests = state.requests.filter(r => r.id !== 'r5'); render(); },
     toast: () => toast('Not in this demo', b.dataset.msg),
+    page: () => { const p = +b.dataset.p; if (!p) return; state.page = p; render(); $('.table-card')?.scrollIntoView({block:'start'}); },
+    range: () => openCal(b, {mode:'range', a:state.range[0], b:state.range[1], target:'range'}),
+    leadDate: () => openCal(b, {mode:'single', a:state.leadDate, b:null, target:'lead'}),
+    datePick: () => openCal(b.closest('.dfield') || b, {mode:'single', a:parseD(b.value), b:null, target:b.dataset.k, align:'left'}),
+    calNav: () => { PK.m += +b.dataset.dir; if (PK.m < 0){ PK.m = 11; PK.y--; } if (PK.m > 11){ PK.m = 0; PK.y++; } refreshCal(); },
+    pickDay: () => pickDay(+b.dataset.d), pickApply: applyPick, popClose: closePop,
+    filters: () => { PK.dept = state.fDept; PK.st = state.fStatus; openPop(b, filtersHTML(), {label:'Filters'}); },
+    fchip: () => { PK[b.dataset.k] = b.dataset.v; $('#pop').innerHTML = filtersHTML(); },
+    fReset: () => { PK.dept = 'All'; PK.st = 'All'; $('#pop').innerHTML = filtersHTML(); },
+    fApply: () => { state.fDept = PK.dept; state.fStatus = PK.st; state.page = 1; closePop(); render(); },
+    notifs: () => openPop(b, notifHTML(), {label:'Notifications'}),
+    markRead: () => { state.unread = 0; $('#pop').innerHTML = notifHTML(); render(); },
+    notif: () => { const n = NOTIFS[+b.dataset.i]; closePop(); if (state.unread && !n.read) state.unread = Math.max(0, state.unread - 1); if (state.role === 'lead'){ state.role = 'hr'; } if (n.req){ go({name:'dashboard'}); openReview(n.req); } else go({name:'profile', id:n.emp, tab:'Overview'}); },
+    notifAll: () => { closePop(); if (state.role === 'lead') state.role = 'hr'; go({name:'dashboard'}); openAllRequests(); },
+    upload: openUpload, choosePhoto: () => $('#photoInput').click(),
   })[act]?.();
 });
-$('#photoInput').addEventListener('change', ev => {
-  const f = ev.target.files[0]; if (!f || state.view.name !== 'form') return;
-  if (f.size > 5 * 1024 * 1024) return toast('Photo too large','Choose a JPG or PNG up to 5 MB.');
-  const rd = new FileReader(); rd.onload = () => { state.view.values.photo = rd.result; state.view.dirty = true; const p = $('#phPrev'); if (p) p.innerHTML = `<img src="${rd.result}" alt="">`; }; rd.readAsDataURL(f); ev.target.value = '';
-});
-$('#scrim').addEventListener('click', () => { if ($('#dialog').classList.contains('show')) return; closeLayers(); });
+$('#photoInput').addEventListener('change', ev => { const f = ev.target.files[0]; if (f) readPhoto(f); ev.target.value = ''; });
+$('#scrim').addEventListener('click', () => { if ($('#pop').classList.contains('show')){ closePop(); return; } if ($('#dialog').classList.contains('show')) return; closeLayers(); });
 document.addEventListener('keydown', ev => {
-  if (ev.key === 'Escape'){ toggleMenu(false); if ($('#scrim').classList.contains('show')) closeLayers(); }
+  if (ev.key === 'Escape'){ toggleMenu(false); if ($('#pop').classList.contains('show')){ closePop(); return; } if ($('#scrim').classList.contains('show')) closeLayers(); }
   if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('tr[data-act]')){ ev.preventDefault(); ev.target.click(); }
 });
 document.addEventListener('input', ev => {
   const t = ev.target;
   if (t.id === 'q' || t.id === 'globalSearch'){
-    state.q = t.value; if (state.role === 'lead') state.role = 'hr';
+    state.q = t.value; state.page = 1; if (state.role === 'lead') state.role = 'hr';
     if (state.view.name !== 'dashboard') state.view = {name:'dashboard'};
     const pos = t.selectionStart; const fromGlobal = t.id === 'globalSearch'; render();
     if (!fromGlobal){ const q = $('#q'); q.focus(); q.setSelectionRange(pos,pos); } else $('.table-card')?.scrollIntoView({block:'start'});
@@ -564,6 +698,7 @@ document.addEventListener('input', ev => {
   }
 });
 document.addEventListener('change', ev => {
+  if (ev.target.id === 'calM' || ev.target.id === 'calY'){ PK.m = +$('#calM').value; PK.y = +$('#calY').value; refreshCal(); return; }
   if (ev.target.id === 'fDept'){ state.fDept = ev.target.value; render(); $('#fDept').focus(); }
   if (ev.target.id === 'fStatus'){ state.fStatus = ev.target.value; render(); $('#fStatus').focus(); }
   if (ev.target.closest('#empForm') && (ev.target.tagName === 'SELECT' || ev.target.type === 'radio' || ev.target.type === 'date')) ev.target.dispatchEvent(new Event('input',{bubbles:true}));
