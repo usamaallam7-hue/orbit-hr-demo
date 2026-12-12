@@ -61,14 +61,15 @@ const state = {
   const T = {Engineering:['Backend Engineer','Frontend Engineer','Mobile Engineer','QA Engineer','DevOps Engineer','Data Engineer','Engineering Manager'],Operations:['Operations Specialist','Logistics Coordinator','Operations Analyst','Facilities Lead'],Sales:['Sales Executive','Account Manager','Sales Lead','Business Developer'],Marketing:['Content Writer','Growth Marketer','Brand Designer','Marketing Lead'],'Product & Design':['Product Designer','Product Manager','UX Researcher'],'Customer Support':['Support Agent','Support Lead','Onboarding Specialist'],'HR & Finance':['Accountant','HR Specialist','Recruiter','Payroll Officer']};
   const PLAN = [['Engineering',69,2],['Operations',39,1],['Sales',26,0],['Marketing',20,1],['Product & Design',8,0],['Customer Support',9,1],['HR & Finance',7,0]]; // dept, count, on vacation today
   const M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  const used = new Set(state.employees.map(e => e.name)); let id = 200, decHires = 18, onLeave = 3;
+  const used = new Set(state.employees.map(e => e.name)); let id = 200, decHires = 18;
+  const LEAVE = {Operations:5, Marketing:4, 'Customer Support':3}; // 3 more on leave → 4 in total with Laila
   const rows = [];
   for (const [dept, n, vac] of PLAN) for (let i = 0; i < n; i++) {
     let name; do { name = pick(F) + ' ' + pick(L); } while (used.has(name)); used.add(name);
     const year = decHires > 0 && rnd() < .14 ? 2026 : 2017 + Math.floor(rnd() * 9);
     const dec = year === 2026 && decHires-- > 0;
     const start = dec ? `${1 + Math.floor(rnd() * 9)} Dec 2026` : `${1 + Math.floor(rnd() * 27)} ${pick(M)} ${year}`;
-    const status = i < vac ? 'On vacation' : (onLeave > 0 && rnd() < .03 ? (onLeave--, 'On leave') : 'Active');
+    const status = i < vac ? 'On vacation' : LEAVE[dept] === i ? 'On leave' : 'Active';
     const title = pick(T[dept]); const lv = Math.min(5, Math.max(0, 2026 - year > 6 ? 3 + Math.floor(rnd()*2) : Math.floor(rnd() * 3) + 1));
     const handle = name.toLowerCase().replace(/ /g, '.');
     rows.push(emp({id:`EMP-0${id++}`, name, email:`${handle}@orbitsystems.com`, title, dept, status, start, level:LEVELS[lv], manager: dept==='Engineering' ? 'Karim Mansour' : dept==='Sales' ? 'Laila Mahmoud' : 'Mostafa Kamel',
@@ -216,8 +217,8 @@ function viewDashboard(){
       <div class="toolbar">
         <h2>Employees <span class="brand">(${filtersOn ? `${list.length} of ${state.total}` : state.total})</span></h2>
         <label class="pill-in"><input id="q" value="${esc(state.q)}" placeholder="Search by name, job title or ID" aria-label="Search employees">${FI.search18}</label>
-        <button class="filter fbtn" data-act="filters" aria-haspopup="dialog">Department: ${state.fDept}${FI.down18}</button>
-        <button class="filter fbtn" data-act="filters" aria-haspopup="dialog">Status: ${state.fStatus}${FI.down18}</button>
+        <button class="filter fbtn" data-act="dd" data-k="fDept" aria-haspopup="listbox">Department: ${state.fDept}${FI.down18}</button>
+        <button class="filter fbtn" data-act="dd" data-k="fStatus" aria-haspopup="listbox">Status: ${state.fStatus}${FI.down18}</button>
       </div>
       ${state.fDept!=='All'||state.fStatus!=='All' ? `<div class="fchips">Filtered by ${state.fDept!=='All'?chipF('fDept','Department: '+state.fDept):''}${state.fStatus!=='All'?chipF('fStatus','Status: '+state.fStatus):''}<button class="clr" data-act="clear">Clear all</button></div>` : ''}
       ${list.length ? `
@@ -302,14 +303,14 @@ function applyPick(){
   if (PK.target === 'lead'){ state.leadDate = PK.a; closePop(); render(); return; }
   const inp = $('#f_' + PK.target); if (inp){ inp.value = fmt(PK.a); closePop(); inp.dispatchEvent(new Event('input', {bubbles:true})); $('#f_' + PK.target)?.focus(); }
 }
-const STATUS_OPTS = ['All','Active','On vacation','On leave'];
-function filtersHTML(){
-  const chip = (k, v) => `<button class="fchip ${PK[k]===v?'on':''}" data-act="fchip" data-k="${k}" data-v="${v}" aria-pressed="${PK[k]===v}">${v}</button>`;
-  const n = state.employees.filter(e => (PK.dept==='All'||e.dept===PK.dept) && (PK.st==='All'||e.status===PK.st) && (!state.q || [e.name,e.title,e.id,e.email].some(v=>v.toLowerCase().includes(state.q.trim().toLowerCase())))).length;
-  return `<div class="filters" role="dialog" aria-label="Filters"><div class="row between"><h2 class="h4" style="font-size:18px">Filters</h2><button class="see" data-act="fReset" style="font-size:14px">Reset</button></div>
-    <div class="col" style="gap:10px"><b class="flabel">Department</b><div class="fchips-row">${['All',...ALL_DEPTS].map(v=>chip('dept',v)).join('')}</div></div>
-    <div class="col" style="gap:10px"><b class="flabel">Status</b><div class="fchips-row">${STATUS_OPTS.map(v=>chip('st',v)).join('')}</div></div>
-    <button class="btn primary" data-act="fApply" data-focus>Show ${n} result${n===1?'':'s'}</button></div>`;
+const DD = {
+  fDept:{title:'Department', all:'All departments', opts:ALL_DEPTS, field:'dept'},
+  fStatus:{title:'Status', all:'All statuses', opts:['Active','On vacation','On leave'], field:'status', dots:{'Active':'var(--green)','On vacation':'var(--blue)','On leave':'var(--amber)'}},
+};
+function ddHTML(k){
+  const d = DD[k]; const cur = state[k];
+  const row = (v, label, n) => `<button class="dd-opt ${cur===v?'on':''}" role="option" aria-selected="${cur===v}" data-act="ddPick" data-k="${k}" data-v="${v}" ${cur===v?'data-focus':''}>${d.dots&&d.dots[v]?`<i class="dot" style="background:${d.dots[v]}"></i>`:''}<span class="grow">${label}</span><span class="dd-n">${n}</span><svg class="dd-ck" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+  return `<div class="dd dd-${k}" role="listbox" aria-label="${d.title}"><span class="dd-title">${d.title}</span>${row('All', d.all, state.employees.length)}${d.opts.map(v => row(v, v, state.employees.filter(e => e[d.field] === v).length)).join('')}</div>`;
 }
 const NOTIFS = [
   {who:'Nour Hassan', rest:' requested annual leave · 21–23 Dec', meta:'Karim: Not recommended · 2h ago', req:'r2'},
@@ -625,7 +626,7 @@ function render(){
 function toggleMenu(open){ const m = $('#meMenu'); const o = open ?? !m.classList.contains('show'); m.classList.toggle('show', o); $('#meBtn').setAttribute('aria-expanded', String(o)); }
 document.addEventListener('click', ev => {
   if (!ev.target.closest('.me-wrap')) toggleMenu(false);
-  if (!ev.target.closest('#pop') && !ev.target.closest('[data-act=range],[data-act=leadDate],[data-act=datePick],[data-act=filters],[data-act=notifs]')) closePop();
+  if (!ev.target.closest('#pop') && !ev.target.closest('[data-act=range],[data-act=leadDate],[data-act=datePick],[data-act=dd],[data-act=notifs]')) closePop();
   if (ev.target.closest('#meBtn')){ toggleMenu(); return; }
   if (ev.target.closest('#menuBtn')){ $('.side').classList.add('open'); $('#scrim').classList.add('show'); $('#menuBtn').setAttribute('aria-expanded','true'); return; }
   const b = ev.target.closest('[data-act],[data-nav]'); if (!b) return;
@@ -658,10 +659,8 @@ document.addEventListener('click', ev => {
     datePick: () => openCal(b.closest('.dfield') || b, {mode:'single', a:parseD(b.value), b:null, target:b.dataset.k, align:'left'}),
     calNav: () => { PK.m += +b.dataset.dir; if (PK.m < 0){ PK.m = 11; PK.y--; } if (PK.m > 11){ PK.m = 0; PK.y++; } refreshCal(); },
     pickDay: () => pickDay(+b.dataset.d), pickApply: applyPick, popClose: closePop,
-    filters: () => { PK.dept = state.fDept; PK.st = state.fStatus; openPop(b, filtersHTML(), {label:'Filters'}); },
-    fchip: () => { PK[b.dataset.k] = b.dataset.v; $('#pop').innerHTML = filtersHTML(); },
-    fReset: () => { PK.dept = 'All'; PK.st = 'All'; $('#pop').innerHTML = filtersHTML(); },
-    fApply: () => { state.fDept = PK.dept; state.fStatus = PK.st; state.page = 1; closePop(); render(); },
+    dd: () => openPop(b, ddHTML(b.dataset.k), {label: DD[b.dataset.k].title, align:'left'}),
+    ddPick: () => { state[b.dataset.k] = b.dataset.v; state.page = 1; closePop(); render(); $(`[data-act=dd][data-k=${b.dataset.k}]`)?.focus(); },
     notifs: () => openPop(b, notifHTML(), {label:'Notifications'}),
     markRead: () => { state.unread = 0; $('#pop').innerHTML = notifHTML(); render(); },
     notif: () => { const n = NOTIFS[+b.dataset.i]; closePop(); if (state.unread && !n.read) state.unread = Math.max(0, state.unread - 1); if (state.role === 'lead'){ state.role = 'hr'; } if (n.req){ go({name:'dashboard'}); openReview(n.req); } else go({name:'profile', id:n.emp, tab:'Overview'}); },
